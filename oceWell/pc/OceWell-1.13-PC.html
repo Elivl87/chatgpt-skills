@@ -1356,6 +1356,10 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
 .peek:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rtb{position:fixed;left:10px;z-index:40;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;max-width:calc(100vw - 24px);padding:0 14px 0 10px;border:1px solid var(--fline);border-radius:999px;background:var(--surface);color:var(--ink);font:600 13.5px/1.2 var(--f-body);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;opacity:.92;transition:opacity .25s,padding .25s}
 .rtb[hidden]{display:none}
+.wf-b{flex-wrap:wrap;gap:10px;margin-top:4px}
+.wf-ask{margin:12px 0 0;padding:12px;border:1px solid var(--fline);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.wf-ask p{margin:0 0 10px}
+#wf-m:empty{display:none}
 .rtb svg{width:18px;height:18px;flex:none}
 .rtb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtb.mini{padding:0;width:44px;opacity:.75}
@@ -1403,7 +1407,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
   </aside>
   <div id="nx"></div>
 </main>
-<footer id="ft">Unidades: ft, in, bbl, stk, gpm, ppg, psi. Los datos quedan guardados solo en este navegador.</footer>
+<footer id="ft">Unidades: ft, in, bbl, stk, gpm, ppg, psi. Los datos quedan guardados solo en este navegador. Para llevarlos a otro lado: <a href="#pozo" id="ft-wf">guardar el pozo en un archivo</a>.</footer>
 </div>
 </div>
 <nav class="nv-bar" id="bar" aria-label="Grupos de páginas"></nav>
@@ -3024,7 +3028,7 @@ const PG_I = {pozo:'<path d="M4 20h16M9 20V4h6v16M9 9h6M9 14h6"/>',
   formulas:'<path d="M4.5 20c1.9 0 2.7-1.1 3.2-3.4l2.3-10.2C10.5 4.1 11.4 3 13.3 3M6.5 9.5h6"/><path d="m14 13 6 7M20 13l-6 7"/>'};
 const TABS = [["inicio","Inicio"],["pozo","Pozo y sarta"],["bomba","Bomba"],["volumenes","Volúmenes y strokes"],["caliper","Tamaño de hueco"],["pildora","Píldora"],["cortes","Cortes"],["viaje","Hoja de viaje"],["casing","Bajada de casing"],["lodo","Lodo"],["boyancia","Boyancia"],["mudcap","Presiones"],["formulas","Fórmulas"]];
 const DEF = {
-  depth:2318, holeTeo:8.5, holeEst:8.98, useEst:false, line:5, gpm:240, vmin:80,
+  wellName:"", depth:2318, holeTeo:8.5, holeEst:8.98, useEst:false, line:5, gpm:240, vmin:80,
   casings:[{name:'Casing de superficie 9 5/8"',od:9.625,id:8.921,top:0,shoe:581}],
   string:[
     {name:"Broca PDC",type:"bit",od:8.5,id:1,len:0.98},
@@ -3054,7 +3058,7 @@ function load(){
       const st=r.string.filter(o).map(c=>({name:String(c.name==null?"Herramienta":c.name),type:Object.prototype.hasOwnProperty.call(TYPES,c.type)&&c.type!=="csg"?c.type:"otro",od:z0(c.od),id:z0(c.id),len:z0(c.len),ppf:z0(c.ppf)||null}));
       if(st.length){ for(const k of ["depth","holeTeo","holeEst","line","gpm","vmin"]) if(isFinite(num(r[k]))) s[k]=num(r[k]); s.bit=r.bit!=null&&isFinite(num(r.bit))&&num(r.bit)>0?num(r.bit):null; s.useEst=!!r.useEst; s.real=!!r.real; s.string=st;
         s.casings=Array.isArray(r.casings)?r.casings.filter(o).map(c=>({name:String(c.name==null?"Casing":c.name),od:z0(c.od),id:z0(c.id),top:z0(c.top),shoe:z0(c.shoe)})):s.casings;
-        for(const k of ["pump","cal","pill","run","mc","neg","buoy","pump2","pump3","conv","trip","cut","lodo","maasp"]) s[k]=Object.assign({},DEF[k],o(r[k])?r[k]:{}); s.pt=isFinite(num(r.pt))?num(r.pt):null; migrate(s,r); } } }catch(e){}
+        for(const k of ["pump","cal","pill","run","mc","neg","buoy","pump2","pump3","conv","trip","cut","lodo","maasp"]) s[k]=Object.assign({},DEF[k],o(r[k])?r[k]:{}); s.pt=isFinite(num(r.pt))?num(r.pt):null; s.wellName=typeof r.wellName==="string"?r.wellName.slice(0,60):""; migrate(s,r); } } }catch(e){}
   return s;
 }
 /* claves agregadas después de la primera versión: un estado viejo carga como una bomba, mandando el caudal, y su MW de Boyancia pasa a ser el MW del pozo */
@@ -3462,6 +3466,7 @@ function inputs(){
         <td class="act">${last?"":`<button type="button" class="i ico" data-a="dn" data-i="${i}" title="Mover hacia la broca" aria-label="Mover ${nm} hacia la broca" ${i===0?"disabled":""}>↑</button> <button type="button" class="i ico" data-a="up" data-i="${i}" title="Mover hacia superficie" aria-label="Mover ${nm} hacia superficie" ${i>=S.string.length-2?"disabled":""}>↓</button> <button type="button" class="i danger" data-a="dels" data-i="${i}" aria-label="Quitar ${nm}">Quitar</button>`}</td></tr>`; }).join("")}
       </tbody></table></div><p class="note" id="strtot"></p><div class="fxr">${fxA("f-sarta")}</div>
       <div class="row" style="margin-top:10px"><button type="button" class="add" data-a="adds">Agregar herramienta</button><span class="gris">↑ mueve la herramienta hacia la broca; ↓, hacia superficie.</span></div></div>`;
+    h+=wellCard();
   }
   if(tab==="bomba") h+=bombaInp();
   if(tab==="volumenes") h+=ph("Volúmenes y strokes","Calcula los strokes, barriles y minutos para mover el lodo: de superficie a la broca, de la broca a superficie y la vuelta completa.");
@@ -4904,6 +4909,48 @@ window.addEventListener("hashchange",()=>{ fxArrive(); });
    «Volver a …» que regresa al mismo punto. Es una pila: si se salta otra vez, el botón vuelve al último lugar y luego al anterior.
    «Atrás» de Android también vuelve a la página de origen y deja la misma posición. La navegación propia (barra de abajo, Páginas,
    menú lateral) borra la pila. Fórmulas mantiene su propio «Volver». */
+/* ---- guardar y abrir un pozo en un archivo: todos los datos de todas las páginas, para otra carpeta, otro navegador, el PC o el teléfono ---- */
+const WF_APP="OceWell", WF_V=1; let wfPend=null, wfUndo=null, wfMsg="", wfDl=null;
+try{ if(window.claude&&typeof window.claude.use==="function") window.claude.use("downloads").then(d=>{ wfDl=d||null; },()=>{}); }catch(e){}
+const wfDate=d=>{ const p=x=>String(x).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} a las ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const wfFile=()=>{ const d=new Date(), p=x=>String(x).padStart(2,"0"), n=String(S.wellName||"").trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,40)||"Pozo"; return `${n} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`; };
+function wellCard(){
+  const pend=wfPend?`<div class="wf-ask" role="group" aria-labelledby="wf-q"><p id="wf-q"><b>¿Abrir «${esc(wfPend.name||wfPend.file)}»?</b>${wfPend.saved?` Guardado el ${esc(wfDate(new Date(wfPend.saved)))}.`:""} Reemplaza los datos que hay ahora en todas las páginas.</p><div class="row"><button type="button" class="tonal" data-w="ok">Abrir este pozo</button><button type="button" class="tonal" data-w="no">Cancelar</button></div></div>`:"";
+  return `<div class="card" id="wf"><h2>Guardar o abrir un pozo</h2><p class="sub">Guarda los datos de todas las páginas en un archivo. Luego se abre aquí, en otra carpeta, en otro navegador, en el PC o en el teléfono.</p>
+    <div class="fields one"><label class="f"><span>Nombre del pozo <span class="u">(opcional)</span></span><small class="hint">Da el nombre al archivo y aparece al abrirlo.</small><input type="text" id="i-wellName" data-k="wellName" data-t="s" maxlength="60" value="${esc(S.wellName||"")}"></label></div>
+    <div class="row wf-b"><button type="button" class="tonal" data-w="save">Guardar pozo en un archivo</button><button type="button" class="tonal" data-w="open">Abrir pozo desde un archivo</button><input type="file" id="wf-in" accept=".json,application/json" hidden></div>
+    ${pend}<p class="note" id="wf-m" role="status" aria-live="polite">${wfMsg}</p></div>`;
+}
+function wfRe(){ const c=$("wf"); if(!c) return; const t=document.createElement("div"); t.innerHTML=wellCard(); c.replaceWith(t.firstElementChild); }
+function wfSay(m){ wfMsg=m; const e=$("wf-m"); if(e) e.innerHTML=m; }
+function wfSave(){
+  const name=wfFile(), txt=JSON.stringify({app:WF_APP,v:WF_V,saved:new Date().toISOString(),name:String(S.wellName||""),data:S},null,1);
+  if(window.OceWell&&window.OceWell.saveFile){ window.OceWell.saveFile(name,txt); wfSay("Elija dónde guardar el archivo."); return; }   /* en el APK: el teléfono pregunta dónde guardarlo */
+  if(wfDl){ wfDl.save({filename:name,data:txt}).then(()=>wfSay(`Guardado como <b>${esc(name)}</b>, en la carpeta de descargas.`),e=>wfSay(e&&e.code==="declined"?"No se guardó el archivo.":e&&e.code==="host_unavailable"?"Aquí no se pueden guardar archivos: abra la página en un navegador o en el PC.":"No se pudo guardar el archivo aquí.")); return; }   /* dentro de Claude: el visor pide confirmar */
+  try{ const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+    wfSay(`Guardado como <b>${esc(name)}</b>, en la carpeta de descargas del navegador.`); }catch(e){ wfSay("No se pudo guardar el archivo en este navegador."); }
+}
+window.oceSaved=ok=>wfSay(ok?"Archivo guardado.":"No se guardó el archivo.");
+function wfRead(f){
+  if(!f) return; if(f.size>2e6){ wfSay("Ese archivo es demasiado grande para ser un pozo de esta app."); return; }
+  const r=new FileReader(); r.onload=()=>{ let o=null; try{ o=JSON.parse(String(r.result)); }catch(e){}
+    const d=o&&o.app===WF_APP&&o.data&&typeof o.data==="object"?o.data:(o&&Array.isArray(o.string)?o:null);   /* también acepta los datos sueltos */
+    if(!d||!Array.isArray(d.string)){ wfPend=null; wfMsg="Ese archivo no es un pozo guardado con esta app."; wfRe(); return; }
+    wfPend={data:d,name:o.app===WF_APP?String(o.name||""):"",saved:o.app===WF_APP&&!isNaN(Date.parse(o.saved))?o.saved:null,file:f.name}; wfMsg=""; wfRe(); const b=document.querySelector('[data-w="ok"]'); if(b) b.focus(); };
+  r.onerror=()=>wfSay("No se pudo leer el archivo."); r.readAsText(f);
+}
+function wfApply(d){ try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){} S=load(); try{ syncFlow(S); }catch(e){} save(); route(); }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-w]"); if(!b) return; const w=b.dataset.w;
+  if(w==="save") wfSave();
+  else if(w==="open"){ const i=$("wf-in"); if(i){ i.value=""; i.click(); } }
+  else if(w==="no"){ wfPend=null; wfMsg="No se cambió nada."; wfRe(); const o=document.querySelector('[data-w="open"]'); if(o) o.focus(); }
+  else if(w==="ok"&&wfPend){ const p=wfPend; wfPend=null; wfUndo=JSON.parse(JSON.stringify(S)); wfApply(p.data);
+    wfMsg=`Se abrió <b>«${esc(p.name||p.file)}»</b>. <button type="button" class="lk" data-w="undo">Deshacer</button>`; wfRe(); const c=$("wf"); if(c&&c.scrollIntoView) c.scrollIntoView({block:"nearest"}); const u=document.querySelector('[data-w="undo"]'); if(u) u.focus(); }
+  else if(w==="undo"&&wfUndo){ const u=wfUndo; wfUndo=null; wfApply(u); wfMsg="Se volvió a los datos de antes."; wfRe(); }
+});
+document.addEventListener("click",e=>{ if(!(e.target.closest&&e.target.closest("#ft-wf"))) return; const go=()=>{ const c=$("wf"); if(c){ c.scrollIntoView({block:"start"}); const b=c.querySelector('[data-w="save"]'); if(b) b.focus({preventScroll:true}); } }; if((location.hash||"")==="#pozo"){ e.preventDefault(); go(); } else setTimeout(go,180); });
+document.addEventListener("change",e=>{ if(e.target&&e.target.id==="wf-in") wfRead(e.target.files&&e.target.files[0]); });
+
 const RT=[]; let rtJump=false, rtBusy=false;
 const rtHere=link=>({hash:location.hash||"#inicio",tab,y:Math.round(window.scrollY),inp:fxOpenKeys($("inp")),out:fxOpenKeys($("out")),link:link&&link.id?link.id:null,t:Date.now()});
 function rtPush(link){ const o=rtHere(link), p=RT[RT.length-1]; if(p&&p.hash===o.hash&&Math.abs(p.y-o.y)<4&&o.t-p.t<1500) return; RT.push(o); if(RT.length>6) RT.shift(); }

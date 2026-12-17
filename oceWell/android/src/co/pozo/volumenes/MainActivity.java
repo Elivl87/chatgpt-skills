@@ -11,8 +11,15 @@ import android.graphics.Color;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
   private WebView w;
+  private static final int REQ_SAVE = 41, REQ_OPEN = 42;
+  private String pendSave = null;
+  private ValueCallback<Uri[]> pendOpen = null;
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     w = new WebView(this);
@@ -26,6 +33,18 @@ public class MainActivity extends Activity {
         Uri u = r.getUrl();
         if ("file".equals(u.getScheme())) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
+        return true;
+      }
+    });
+    /* «Abrir pozo desde un archivo»: el selector de archivos de Android */
+    w.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (pendOpen != null) pendOpen.onReceiveValue(null);
+        pendOpen = cb;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try { startActivityForResult(i, REQ_OPEN); } catch (Exception e) { pendOpen = null; cb.onReceiveValue(null); return false; }
         return true;
       }
     });
@@ -46,10 +65,35 @@ public class MainActivity extends Activity {
     d.setSystemUiVisibility(f);
   }
   private class Bars {
+    @JavascriptInterface public void saveFile(final String name, final String txt) {
+      runOnUiThread(new Runnable() { public void run() { startSave(name, txt); } });
+    }
     @JavascriptInterface public void bars(final String top, final String bot, final boolean lightTop, final boolean lightBot) {
       runOnUiThread(new Runnable() { public void run() {
         try { paint(Color.parseColor(top), Color.parseColor(bot), lightTop, lightBot); } catch (Exception e) {}
       }});
+    }
+  }
+  /* «Guardar pozo en un archivo»: Android pregunta dónde guardarlo (Descargas, Drive...) */
+  private void startSave(String name, String txt) {
+    pendSave = txt;
+    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+    i.addCategory(Intent.CATEGORY_OPENABLE);
+    i.setType("application/json");
+    i.putExtra(Intent.EXTRA_TITLE, name);
+    try { startActivityForResult(i, REQ_SAVE); } catch (Exception e) { pendSave = null; tell(false); }
+  }
+  private void tell(boolean ok) { w.evaluateJavascript("window.oceSaved&&oceSaved(" + ok + ")", null); }
+  @Override protected void onActivityResult(int req, int res, Intent data) {
+    super.onActivityResult(req, res, data);
+    Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
+    if (req == REQ_OPEN) {
+      if (pendOpen != null) { pendOpen.onReceiveValue(u == null ? null : new Uri[]{u}); pendOpen = null; }
+    } else if (req == REQ_SAVE) {
+      String txt = pendSave; pendSave = null;
+      if (u == null || txt == null) { tell(false); return; }
+      try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(txt.getBytes(StandardCharsets.UTF_8)); tell(true); }
+      catch (Exception e) { tell(false); }
     }
   }
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); w.saveState(o); }
