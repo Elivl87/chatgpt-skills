@@ -1,0 +1,5 @@
+build/
+assets/index.html
+OceWell.apk
+OceWell.apk.idsig
+*.jks

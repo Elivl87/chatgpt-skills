@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="ic_bg">#0e6b67</color>
+  <string name="app_name">OceWell</string>
+  <style name="T" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:statusBarColor">#eef0ec</item>
+    <item name="android:navigationBarColor">#ffffff</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:windowBackground">@color/bg</item>
+  </style>
+  <color name="bg">#eef0ec</color>
+</resources>
