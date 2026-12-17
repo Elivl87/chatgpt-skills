@@ -1245,6 +1245,13 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
 .rtb{position:fixed;left:10px;z-index:40;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;max-width:calc(100vw - 24px);padding:0 14px 0 10px;border:1px solid var(--fline);border-radius:999px;background:var(--surface);color:var(--ink);font:600 13.5px/1.2 var(--f-body);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;opacity:.92;transition:opacity .25s,padding .25s}
 .rtb[hidden]{display:none}
 .wf-b{flex-wrap:wrap;gap:10px;margin-top:4px}
+.wt{margin:4px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.wt-r{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0 0 10px;max-width:520px}
+.wt .seg.sg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none;width:100%}
+.wt .seg.sg button{min-width:0;padding-left:6px;padding-right:6px}
+.wt-l{font-weight:600;font-size:14px;min-width:96px}
+.wt-n{margin:4px 0 0}
+#wt-m:empty{display:none}
 .wf-ask{margin:12px 0 0;padding:12px;border:1px solid var(--fline);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
 .wf-ask p{margin:0 0 10px}
 #wf-m:empty{display:none}
@@ -2916,7 +2923,7 @@ const PG_I = {pozo:'<path d="M4 20h16M9 20V4h6v16M9 9h6M9 14h6"/>',
   formulas:'<path d="M4.5 20c1.9 0 2.7-1.1 3.2-3.4l2.3-10.2C10.5 4.1 11.4 3 13.3 3M6.5 9.5h6"/><path d="m14 13 6 7M20 13l-6 7"/>'};
 const TABS = [["inicio","Inicio"],["pozo","Pozo y sarta"],["bomba","Bomba"],["volumenes","Volúmenes y strokes"],["caliper","Tamaño de hueco"],["pildora","Píldora"],["cortes","Cortes"],["viaje","Hoja de viaje"],["casing","Bajada de casing"],["lodo","Lodo"],["boyancia","Boyancia"],["mudcap","Presiones"],["formulas","Fórmulas"]];
 const DEF = {
-  wellName:"", depth:2318, holeTeo:8.5, holeEst:8.98, useEst:false, line:5, gpm:240, vmin:80,
+  wellName:"", wellType:"", section:"prod", depth:2318, holeTeo:8.5, holeEst:8.98, useEst:false, line:5, gpm:240, vmin:80,
   casings:[{name:'Casing de superficie 9 5/8"',od:9.625,id:8.921,top:0,shoe:581}],
   string:[
     {name:"Broca PDC",type:"bit",od:8.5,id:1,len:0.98},
@@ -2946,7 +2953,7 @@ function load(){
       const st=r.string.filter(o).map(c=>({name:String(c.name==null?"Herramienta":c.name),type:Object.prototype.hasOwnProperty.call(TYPES,c.type)&&c.type!=="csg"?c.type:"otro",od:z0(c.od),id:z0(c.id),len:z0(c.len),ppf:z0(c.ppf)||null}));
       if(st.length){ for(const k of ["depth","holeTeo","holeEst","line","gpm","vmin"]) if(isFinite(num(r[k]))) s[k]=num(r[k]); s.bit=r.bit!=null&&isFinite(num(r.bit))&&num(r.bit)>0?num(r.bit):null; s.useEst=!!r.useEst; s.real=!!r.real; s.string=st;
         s.casings=Array.isArray(r.casings)?r.casings.filter(o).map(c=>({name:String(c.name==null?"Casing":c.name),od:z0(c.od),id:z0(c.id),top:z0(c.top),shoe:z0(c.shoe)})):s.casings;
-        for(const k of ["pump","cal","pill","run","mc","neg","buoy","pump2","pump3","conv","trip","cut","lodo","maasp"]) s[k]=Object.assign({},DEF[k],o(r[k])?r[k]:{}); s.pt=isFinite(num(r.pt))?num(r.pt):null; s.wellName=typeof r.wellName==="string"?r.wellName.slice(0,60):""; migrate(s,r); } } }catch(e){}
+        for(const k of ["pump","cal","pill","run","mc","neg","buoy","pump2","pump3","conv","trip","cut","lodo","maasp"]) s[k]=Object.assign({},DEF[k],o(r[k])?r[k]:{}); s.pt=isFinite(num(r.pt))?num(r.pt):null; s.wellName=typeof r.wellName==="string"?r.wellName.slice(0,60):""; s.wellType=["iny","prod"].includes(r.wellType)?r.wellType:""; s.section=r.section==="sup"?"sup":"prod"; s.wtSup=r.wtSup&&typeof r.wtSup==="object"&&z0(r.wtSup.shoe)>0?{top:z0(r.wtSup.top),shoe:z0(r.wtSup.shoe)}:null; migrate(s,r); } } }catch(e){}
   return s;
 }
 /* claves agregadas después de la primera versión: un estado viejo carga como una bomba, mandando el caudal, y su MW de Boyancia pasa a ser el MW del pozo */
@@ -3338,6 +3345,7 @@ function inputs(){
   if(tab==="pozo"){
     h+=ph("Pozo y sarta","Describe el pozo como está hoy. Estos datos los usan todas las páginas de cálculo.");
     h+=`<div class="card"><h2>Datos del pozo</h2><p class="sub">Todas las profundidades de esta página son medidas (MD).</p>
+      ${wtBlock()}
       <div class="fields">${fld("Profundidad del pozo","depth","ft","Profundidad medida (MD) del fondo, hoy.")}${opt("Profundidad de la broca","bit","ft","Vacío = broca en fondo.")}${fld("Hueco teórico","holeTeo","in","Diámetro de la broca.")}${fld("Peso del lodo, MW","mw","ppg","Lodo que hay en el pozo. Lo usan Boyancia, Hoja de viaje, Lodo y Presiones.")}</div>
       <p class="ro">Hueco estimado: <b>${estT()}</b>. Sale de la página <a href="#caliper">Tamaño de hueco</a>.</p></div>`;
     h+=`<div class="card"><h2>Casings instalados</h2><p class="sub">Tope 0 = el casing llega a superficie. Para un liner, ingresar la profundidad de su tope.</p>
@@ -4797,6 +4805,40 @@ window.addEventListener("hashchange",()=>{ fxArrive(); });
    «Volver a …» que regresa al mismo punto. Es una pila: si se salta otra vez, el botón vuelve al último lugar y luego al anterior.
    «Atrás» de Android también vuelve a la página de origen y deja la misma posición. La navegación propia (barra de abajo, Páginas,
    menú lateral) borra la pila. Fórmulas mantiene su propio «Volver». */
+/* ---- tipo de pozo (hojas «Claves» y «Datos técnicos» del Excel): llena los diámetros de hueco y casing; no toca profundidades ni sarta ---- */
+const WT={iny:{n:"Inyector",hs:12.25,cs:[9.625,8.921],hp:8.5,cp:[7,6.276]},prod:{n:"Productor",hs:10.625,cs:[8.625,8.097],hp:7.875,cp:[5.5,4.892]}};
+const WT_SUPOD=[9.625,8.625], fin=v=>{ const w=Math.floor(v+1e-9), r=v-w, t=[[0,""],[0.125,"1/8"],[0.25,"1/4"],[0.375,"3/8"],[0.5,"1/2"],[0.625,"5/8"],[0.75,"3/4"],[0.875,"7/8"]].find(([x])=>Math.abs(x-r)<0.01); return t?(t[1]?`${w} ${t[1]}"`:`${w}"`):`${v}"`; };
+let wtUndo=null, wtMsg="";
+const wtCfg=(t,sec)=>{ const P=WT[t]; return sec==="sup"?{hole:P.hs,run:P.cs,sup:null}:{hole:P.hp,run:P.cp,sup:P.cs}; };
+function wtOff(){ if(!S.wellType||!WT[S.wellType]) return false; const c=wtCfg(S.wellType,S.section), sc=S.casings.find(x=>WT_SUPOD.some(o=>Math.abs(z0(x.od)-o)<0.01));
+  return Math.abs(z0(S.holeTeo)-c.hole)>0.001||Math.abs(z0(S.run.od)-c.run[0])>0.001||Math.abs(z0(S.run.id)-c.run[1])>0.001||(c.sup?!(sc&&Math.abs(z0(sc.od)-c.sup[0])<0.001&&Math.abs(z0(sc.id)-c.sup[1])<0.001):!!sc); }
+function wtBlock(){
+  const b=(k,v,t,cur)=>`<button type="button" data-${k}="${v}" aria-pressed="${cur===v}">${t}</button>`, c=S.wellType&&WT[S.wellType]?wtCfg(S.wellType,S.section):null;
+  const desc=c?`${WT[S.wellType].n}, sección de ${S.section==="sup"?"superficie":"producción"}: hueco ${fin(c.hole)}${c.sup?`, casing de superficie ${fin(c.sup[0])} (ID ${f(c.sup[1],3)}")`:", sin casing de superficie todavía"}; casing a bajar ${fin(c.run[0])} (ID ${f(c.run[1],3)}").`:"Elija el tipo de pozo para llenar los diámetros de hueco y casing de su Excel. Las profundidades y la sarta no cambian.";
+  return `<div class="wt"><div class="wt-r"><span class="wt-l" id="wt-l1">Tipo de pozo</span><div class="seg sg" role="group" aria-labelledby="wt-l1">${b("wt","iny","Inyector",S.wellType)}${b("wt","prod","Productor",S.wellType)}${b("wt","","Otro",S.wellType)}</div></div>
+    ${S.wellType?`<div class="wt-r"><span class="wt-l" id="wt-l2">Sección</span><div class="seg sg" role="group" aria-labelledby="wt-l2">${b("ws","sup","Superficie",S.section)}${b("ws","prod","Producción",S.section)}</div></div>`:""}
+    <p class="note wt-n">${desc}${c&&wtOff()?" <b>Algún diámetro se cambió a mano después de elegir.</b>":""}</p><p class="note" id="wt-m" role="status" aria-live="polite">${wtMsg}</p></div>`;
+}
+function wtApply(t,sec){
+  wtUndo=JSON.parse(JSON.stringify(S)); S.wellType=t; S.section=sec; if(!t){ wtMsg=""; return; }
+  const c=wtCfg(t,sec), ch=[];
+  S.holeTeo=c.hole; ch.push(`hueco ${fin(c.hole)}`);
+  const bit=S.string.find(x=>x.type==="bit"||x.type==="tricone"); if(bit){ bit.od=c.hole; ch.push(`broca ${fin(c.hole)}`); }
+  const i=S.casings.findIndex(x=>WT_SUPOD.some(o=>Math.abs(z0(x.od)-o)<0.01));
+  if(c.sup){ const nm=`Casing de superficie ${fin(c.sup[0])}`; const k=S.wtSup&&z0(S.wtSup.shoe)>0?S.wtSup:null;
+    if(i>=0) Object.assign(S.casings[i],{name:nm,od:c.sup[0],id:c.sup[1]}); else S.casings.unshift({name:nm,od:c.sup[0],id:c.sup[1],top:k?z0(k.top):0,shoe:k?z0(k.shoe):581}); ch.push(`casing de superficie ${fin(c.sup[0])}${i<0?(k?` (zapata en ${f(z0(k.shoe),0)} ft, la de antes)`:" (zapata en 581 ft: revisarla)"):""}`); }
+  else if(i>=0){ const r=S.casings.splice(i,1)[0]; S.wtSup={top:z0(r.top),shoe:z0(r.shoe)}; ch.push("se quitó el casing de superficie, que aún no está"); }
+  const hit=catCsg(c.run[0]).find(o=>Math.abs(o.id-c.run[1])<0.002);
+  Object.assign(S.run,{name:`Casing ${fin(c.run[0])}`,od:c.run[0],id:c.run[1],ppf:hit?hit.ppf:null}); ch.push(`casing a bajar ${fin(c.run[0])}`);
+  wtMsg=`Se cambió: ${ch.join(", ")}. <button type="button" class="lk" data-wt-undo="1">Deshacer</button>`;
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-wt],[data-ws],[data-wt-undo]"); if(!b) return;
+  let fo=null;
+  if(b.dataset.wtUndo){ if(wtUndo){ S=wtUndo; wtUndo=null; wtMsg="Se volvió a los diámetros de antes."; fo='[data-wt="'+S.wellType+'"]'; } }
+  else if(b.dataset.wt!=null){ const t=b.dataset.wt; if(t===S.wellType&&!wtOff()) return; wtApply(t,S.section); fo='[data-wt="'+t+'"]'; }
+  else { const sec=b.dataset.ws; if(sec===S.section&&!wtOff()) return; wtApply(S.wellType,sec); fo='[data-ws="'+sec+'"]'; }
+  try{ syncFlow(S); }catch(_){} save(); inputs(); outputs(); const x=fo&&document.querySelector(fo); if(x) x.focus(); });
+
 /* ---- guardar y abrir un pozo en un archivo: todos los datos de todas las páginas, para otra carpeta, otro navegador, el PC o el teléfono ---- */
 const WF_APP="OceWell", WF_V=1; let wfPend=null, wfUndo=null, wfMsg="", wfDl=null;
 try{ if(window.claude&&typeof window.claude.use==="function") window.claude.use("downloads").then(d=>{ wfDl=d||null; },()=>{}); }catch(e){}
