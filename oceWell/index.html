@@ -1253,6 +1253,9 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
 .hv-l .vh-n{font-weight:600;font-size:14px}
 .hv-l .vh-v{font:600 15px/1.3 var(--f-body);font-variant-numeric:tabular-nums;text-align:right}
 .hv-l small{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.bqs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bq{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;min-height:44px}
+.bq.on{border-color:var(--accent);background:var(--soft);font-weight:600}
 .wt{margin:4px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .wt-r{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0 0 10px;max-width:520px}
 .wt .seg.sg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none;width:100%}
@@ -3035,7 +3038,7 @@ function spot(s){
 function checks(s,str,segs,mode){
   const m=[], depth=z0(s.depth), neg=v=>num(v)<0;
   if(!(depth>0)) m.push(["bad","falta la profundidad del pozo. Ingresar un valor mayor que cero en Pozo y sarta."]);
-  if(mode==="drill" && str.auto<0) m.push(["bad",`las herramientas de la sarta suman ${f(-str.auto,2)} ft más que la profundidad de la broca. Revisar las longitudes en Pozo y sarta o aumentar la profundidad.`]);
+  if(mode==="drill" && str.auto<0) m.push(["bad",`las herramientas de la sarta suman ${f(-str.auto,2)} ft más que la profundidad de la broca. Revisar las longitudes en Pozo y sarta o la profundidad de la broca.`]);
   if(s.bit!=null){ const bb=num(s.bit); if(bb>depth+1e-9) m.push(["warn",`la profundidad de la broca (${f(bb,0)} ft) es mayor que la profundidad del pozo (${f(depth,0)} ft). Se calcula con la broca en fondo.`]); else if(bb<0) m.push(["bad","la profundidad de la broca no puede ser negativa. Dejar el campo vacío si la broca está en fondo."]); else if(mode==="drill"&&bb>0&&bb<depth-1e-9) m.push(["info",`la broca está a ${f(bb,Math.abs(bb-Math.round(bb))<0.005?0:2)} ft, ${f(depth-bb,0)} ft arriba del fondo. Strokes, píldora y tamaño de hueco se calculan hasta la broca.`]); }
   s.casings.forEach(c=>{
     if(!(z0(c.id)>0)||!(z0(c.od)>0)) m.push(["bad",`a ${c.name} le falta el OD o el ID. Completar en Pozo y sarta.`]); else if(z0(c.id)>=z0(c.od)) m.push(["bad",`en ${c.name} el ID debe ser menor que el OD.`]);
@@ -3330,6 +3333,12 @@ const CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentC
 const goRow = (l,cls,inner) => l.replace('class="lk"',`class="${cls} lkrow"`).replace(/>Cambiar<\/(a|button)>$/,`>${inner}<span class="vh"> Cambiar</span>${CHEV}</$1>`);
 const chgHs = `<button type="button" class="lk" data-go="hs">Cambiar</button>`;
 const offB = () => bitD(S)<z0(S.depth)-1e-9;
+/* bd: dónde está la broca, a la vista en Volúmenes (es el mismo dato de Pozo y sarta) */
+const bitShoe = () => { const d=z0(S.depth); let z=null; S.casings.forEach(c=>{ const v=z0(c.shoe); if(v>0&&v<d-1e-9&&(z==null||v>z)) z=v; }); return z; };
+const bitCard = () => { const d=z0(S.depth), zs=bitShoe(), b=bitD(S), on=x=>Math.abs(b-x)<0.5;
+  const bt=(v,t)=>`<button type="button" class="bq${on(v)?" on":""}" data-bitset="${v}" aria-pressed="${on(v)}">${t}</button>`;
+  return `<div class="card joined"><h2>¿Dónde está la broca?</h2><div class="fields one">${opt("Profundidad de la broca","bit","ft",`Vacío = broca en fondo, a ${U(d,0,"ft")}. Si se sacó tubería, poner aquí a qué profundidad quedó la broca: todo se calcula hasta ahí. Es el mismo dato de Pozo y sarta.`)}</div>
+    <div class="bqs">${bt(d,`En fondo, ${U(d,0,"ft")}`)}${zs!=null?bt(zs,`En la zapata, ${U(zs,0,"ft")}`):""}</div></div>`; };
 const hTxt = () => S.useEst?"estimado":"teórico";
 const hDe = () => `hueco ${hTxt()} de ${Ud(dOH(S))}`;
 const ckPozo = () => ["Pozo y sarta",`profundidad del pozo ${U(z0(S.depth),0,"ft")}, ${offB()?"broca a "+U(bitD(S),0,"ft"):"broca en fondo"}, ${S.string.length} ${S.string.length===1?"herramienta":"herramientas"} en la sarta`,chg("pozo"),offB()?`broca a ${U(bitD(S),0,"ft")}`:`broca en fondo a ${U(z0(S.depth),0,"ft")}`];
@@ -3370,7 +3379,7 @@ function inputs(){
     h+=wellCard();
   }
   if(tab==="bomba") h+=bombaInp();
-  if(tab==="volumenes") h+=ph("Volúmenes y strokes","Calcula los strokes, barriles y minutos para mover el lodo: de superficie a la broca, de la broca a superficie y la vuelta completa.");
+  if(tab==="volumenes") h+=ph("Volúmenes y strokes","Calcula los strokes, barriles y minutos para mover el lodo: de superficie a la broca, de la broca a superficie y la vuelta completa.")+bitCard();
   if(tab==="caliper") h+=ph("Tamaño de hueco","Calcula el diámetro promedio del hueco abierto (fluid caliper) con los strokes que tarda una píldora en dar la vuelta completa.")+`<div class="card"><h2>Datos</h2>
     <div class="fields one">${fld("Strokes reales","cal.stk","stk","Contados desde que la píldora empieza a entrar por la succión hasta que el frente retorna en las zarandas. Incluye la línea de superficie.")}</div></div>`;
   if(tab==="pildora") h+=ph("Píldora","Calcula dónde está la píldora (spotting) según los strokes bombeados y a cuántos strokes llega a cada punto.")+`<div class="card joined"><h2>Datos</h2>
@@ -3633,7 +3642,7 @@ function outputs0(){
       <p class="note pt-x">${dn?"Desde que el lodo sale de la bomba: cuántos strokes tarda en llegar a cada herramienta por dentro de la sarta. Las zapatas están en el anular: ver «Fondo arriba».":"Desde la broca: cuántos strokes tarda lo que sale de la broca (cortes, gas, una píldora) en subir por el anular hasta cada punto."}</p>
       <ol class="prl">${dn?rowsDn:rowsUp}</ol>`;
       h+=`<div class="card"><h2>Strokes hasta una profundidad</h2><p class="sub">Strokes, barriles y minutos ${atQ} entre dos puntos del pozo.</p>
-      <div class="fields one">${opt("Profundidad de consulta","pt","ft","Agrega un renglón con esta profundidad a la lista de abajo.")}</div>${msgs(mv)}
+      <div class="fields one">${opt("Ver strokes a otra profundidad","pt","ft","No mueve la broca: solo agrega un renglón con esta profundidad a la lista de abajo. Para cambiar dónde está la broca, usar «¿Dónde está la broca?» arriba.")}</div>${msgs(mv)}
       <div class="ptl">${rows}</div></div>
     <div class="card"><h2>Detalle</h2>
       ${det("Volumen interno de la sarta",(()=>{ const L=["ID (in)","Capacidad interna (bbl/ft)","Longitud (ft)","Volumen (bbl)"]; return `<div class="scroll"><table class="stk"><thead><tr><th>Herramienta</th>${L.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>
@@ -4844,6 +4853,9 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   else if(b.dataset.wt!=null){ const t=b.dataset.wt; if(t===S.wellType&&!wtOff()) return; wtApply(t,S.section); fo='[data-wt="'+t+'"]'; }
   else { const sec=b.dataset.ws; if(sec===S.section&&!wtOff()) return; wtApply(S.wellType,sec); fo='[data-ws="'+sec+'"]'; }
   try{ syncFlow(S); }catch(_){} save(); inputs(); outputs(); const x=fo&&document.querySelector(fo); if(x) x.focus(); });
+
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-bitset]"); if(!b) return; const v=+b.dataset.bitset, d=z0(S.depth);
+  S.bit = v>=d-1e-9 ? null : v; save(); inputs(); outputs(); const x=document.querySelector(`[data-bitset="${b.dataset.bitset}"]`); if(x) x.focus(); });
 
 /* ---- guardar y abrir un pozo en un archivo: todos los datos de todas las páginas, para otra carpeta, otro navegador, el PC o el teléfono ---- */
 const WF_APP="OceWell", WF_V=1; let wfPend=null, wfUndo=null, wfMsg="", wfDl=null;

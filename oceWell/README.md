@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.15). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.16). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.15-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.15.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 22).
+- `pc/OceWell-1.16-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.16.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 23).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -20,3 +20,7 @@ En **Pozo y sarta**, «Tipo de pozo» (Inyector / Productor / Otro) y «Sección
 ## Hoja de viaje (1.15)
 
 El resultado responde tres preguntas: cuánto llenar (o cuánto debe retornar) cada N paradas, herramienta por herramienta; qué pasa si no se llena (psi que se pierden y cuántas paradas se pueden sacar antes del límite); y el llenado de todo el viaje. El esquema muestra lo que sale, lo que pone el tanque de viaje, cuánto baja el nivel si no se llena y dónde está el límite.
+
+## Broca fuera de fondo (1.16)
+
+Volúmenes tiene arriba «¿Dónde está la broca?»: la profundidad de la broca (el mismo dato de Pozo y sarta) y dos botones, «En fondo» y «En la zapata». Superficie a broca, fondo arriba y circulación completa se calculan hasta la broca. «Ver strokes a otra profundidad» (antes «Profundidad de consulta») no mueve la broca: solo agrega un renglón a la lista.
