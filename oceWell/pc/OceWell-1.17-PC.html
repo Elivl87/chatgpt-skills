@@ -1365,6 +1365,10 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
 .hv-l .vh-n{font-weight:600;font-size:14px}
 .hv-l .vh-v{font:600 15px/1.3 var(--f-body);font-variant-numeric:tabular-nums;text-align:right}
 .hv-l small{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.vi-l{border-radius:12px;margin:6px 0 10px}
+.vi-l .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.vi-h{margin:8px 0 4px}
+.bit-tr{margin-top:12px}
 .bqs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bq{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;min-height:44px}
 .bq.on{border-color:var(--accent);background:var(--soft);font-weight:600}
@@ -3110,10 +3114,22 @@ function drillString(s){
   const depth=bitD(s), n=s.string.length;
   let sum=0; for(let i=0;i<n-1;i++) sum+=Math.max(0,z0(s.string[i].len));
   let auto = depth-sum; if(Math.abs(auto)<1e-6) auto=0; let bot=depth; const out=[];
-  s.string.forEach((c,i)=>{ const len = i===n-1 ? Math.max(0,auto) : Math.max(0,z0(c.len)); let top=(i===n-1&&auto>=0)?0:Math.max(0,bot-len); if(top<1e-6) top=0;
+  /* broca fuera de fondo y la sarta no cabe: ya salió lo de arriba (primero el drill pipe, después HWDP, y así hacia la broca) */
+  const trim = auto<0 && depth<z0(s.depth)-1e-9 && sum<=z0(s.depth)+1e-6;
+  s.string.forEach((c,i)=>{ let len = i===n-1 ? Math.max(0,auto) : Math.max(0,z0(c.len)); if(trim) len=Math.min(len,bot); let top=(i===n-1&&auto>=0)?0:Math.max(0,bot-len); if(top<1e-6) top=0;
     out.push({name:c.name,type:c.type,od:z0(c.od),id:z0(c.id),len:bot-top,top,bot,i}); bot=top; });
-  return {comps:out, auto, bottom:depth};
+  return trim ? {comps:out, auto:0, bottom:depth, trim:sum-depth} : {comps:out, auto, bottom:depth};
 }
+/* qué salió del pozo cuando la broca está fuera de fondo y la sarta se recorta por arriba */
+const trimInfo = (s,str) => { if(!str||!str.trim) return null; const n=s.string.length, outs=[];
+  str.comps.forEach(c=>{ const full=c.i===n-1, orig=full?null:Math.max(0,z0(s.string[c.i].len)), o=full?null:orig-c.len;
+    if(full) outs.push({n:c.name,all:true}); else if(o>1e-6) outs.push({n:c.name,all:c.len<1e-6,ft:o,left:c.len}); });
+  const ins=str.comps.filter(c=>c.len>1e-6).slice().reverse();
+  return {outs,ins}; };
+const trimTxt = (s,str) => { const t=trimInfo(s,str); if(!t) return ""; const lc=x=>esc(lcn(x));
+  const ol=t.outs.slice().reverse().map(x=>x.all?`todo el ${lc(x.n)}`:`${U(x.ft,0,"ft")} de ${lc(x.n)}`), o=ol.length>1?ol.slice(0,-1).join(", ")+" y "+ol[ol.length-1]:ol[0]||"";
+  const i=t.ins.map(c=>`${lc(c.name)} ${U(c.len,0,"ft")}`).join(" + ");
+  return `Con la broca a ${U(str.bottom,0,"ft")} la sarta no cabe completa: ya salió ${o}. En el pozo queda ${i}.`; };
 function casingString(s){ const d=Math.max(0,Math.min(z0(s.run.depth),z0(s.depth))); return {comps:[{name:s.run.name,type:"csg",od:z0(s.run.od),id:z0(s.run.id),len:d,top:0,bot:d,i:0}],auto:d,bottom:d}; }
 function lastShoe(s){ const d=z0(s.depth); return s.casings.filter(c=>z0(c.id)>0).reduce((m,c)=>Math.max(m,Math.min(z0(c.shoe),d)),0); }
 function holeAt(s,z,doh){ let id=null; for(const c of s.casings){ if(z0(c.shoe)>z && z0(c.top)<=z && z0(c.id)>0 && (id===null||z0(c.id)<id)) id=z0(c.id); } return id===null ? {d:doh,cased:false} : {d:id,cased:true}; }
@@ -3450,7 +3466,7 @@ const bitShoe = () => { const d=z0(S.depth); let z=null; S.casings.forEach(c=>{ 
 const bitCard = () => { const d=z0(S.depth), zs=bitShoe(), b=bitD(S), on=x=>Math.abs(b-x)<0.5;
   const bt=(v,t)=>`<button type="button" class="bq${on(v)?" on":""}" data-bitset="${v}" aria-pressed="${on(v)}">${t}</button>`;
   return `<div class="card joined"><h2>¿Dónde está la broca?</h2><div class="fields one">${opt("Profundidad de la broca","bit","ft",`Vacío = broca en fondo, a ${U(d,0,"ft")}. Si se sacó tubería, poner aquí a qué profundidad quedó la broca: todo se calcula hasta ahí. Es el mismo dato de Pozo y sarta.`)}</div>
-    <div class="bqs">${bt(d,`En fondo, ${U(d,0,"ft")}`)}${zs!=null?bt(zs,`En la zapata, ${U(zs,0,"ft")}`):""}</div></div>`; };
+    <div class="bqs">${bt(d,`En fondo, ${U(d,0,"ft")}`)}${zs!=null?bt(zs,`En la zapata, ${U(zs,0,"ft")}`):""}</div>${(()=>{ const t=trimTxt(S,drillString(S)); return t?`<p class="note bit-tr">${t} Los volúmenes se calculan con lo que queda en el pozo.</p>`:""; })()}</div>`; };
 const hTxt = () => S.useEst?"estimado":"teórico";
 const hDe = () => `hueco ${hTxt()} de ${Ud(dOH(S))}`;
 const ckPozo = () => ["Pozo y sarta",`profundidad del pozo ${U(z0(S.depth),0,"ft")}, ${offB()?"broca a "+U(bitD(S),0,"ft"):"broca en fondo"}, ${S.string.length} ${S.string.length===1?"herramienta":"herramientas"} en la sarta`,chg("pozo"),offB()?`broca a ${U(bitD(S),0,"ft")}`:`broca en fondo a ${U(z0(S.depth),0,"ft")}`];
@@ -3720,9 +3736,9 @@ function outputs0(){
   if(tab==="pozo"){
     const al=$("autolen"); if(al) al.textContent=str.auto<0?"—":f(str.auto,2);
     const tt=$("strtot"); if(tt){ const n=S.string.length, sum=S.string.slice(0,n-1).reduce((a,c)=>a+Math.max(0,z0(c.len)),0), ln=esc(lcn(S.string[n-1].name)), bd=nw(fz(str.bottom)+" ft");
-      tt.innerHTML = str.auto<0 ? `Suma de herramientas: ${U(sum,2,"ft")}. Profundidad de la broca: ${bd}. Sobran ${U(-str.auto,2,"ft")}.`
+      tt.innerHTML = str.trim ? trimTxt(S,str) : str.auto<0 ? `Suma de herramientas: ${U(sum,2,"ft")}. Profundidad de la broca: ${bd}. Sobran ${U(-str.auto,2,"ft")}.`
         : `Suma de herramientas: ${U(sum,2,"ft")} + ${ln} hasta superficie: ${U(str.auto,2,"ft")} = ${bd} (profundidad de la broca).`; }
-    { const n=S.string.length; STBD={t:str.auto<0?`Sobran ${U(-str.auto,2,"ft")} en la sarta`:`Broca a ${nw(fz(str.bottom)+" ft")} · ${esc(lcn(S.string[n-1].name))} ${U(str.auto,2,"ft")}`,tg:"#strtot"}; }
+    { const n=S.string.length; STBD={t:str.trim?`Broca a ${nw(fz(str.bottom)+" ft")} · sarta recortada`:str.auto<0?`Sobran ${U(-str.auto,2,"ft")} en la sarta`:`Broca a ${nw(fz(str.bottom)+" ft")} · ${esc(lcn(S.string[n-1].name))} ${U(str.auto,2,"ft")}`,tg:"#strtot"}; }
     const isS=x=>x[1].indexOf("las herramientas de la sarta suman")===0, sm=$("strmsg"); if(sm) sm.innerHTML=msgs(m.filter(isS));
     h+=msgs(m.filter(x=>!isS(x)).concat(mwWarn()));
     post.push(()=>{ const e=$("i-mw"); if(e&&mwWarn().length) e.setAttribute("aria-invalid","true"); const b=$("i-bit"); if(b&&S.bit!=null&&num(S.bit)===0&&isFinite(num(b.value))) b.setAttribute("aria-invalid","true"); });
@@ -3757,8 +3773,9 @@ function outputs0(){
       <div class="fields one">${opt("Ver strokes a otra profundidad","pt","ft","No mueve la broca: solo agrega un renglón con esta profundidad a la lista de abajo. Para cambiar dónde está la broca, usar «¿Dónde está la broca?» arriba.")}</div>${msgs(mv)}
       <div class="ptl">${rows}</div></div>
     <div class="card"><h2>Detalle</h2>
-      ${det("Volumen interno de la sarta",(()=>{ const L=["ID (in)","Capacidad interna (bbl/ft)","Longitud (ft)","Volumen (bbl)"]; return `<div class="scroll"><table class="stk"><thead><tr><th>Herramienta</th>${L.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>
-      ${r.int.slice().reverse().map(x=>`<tr><td><span class="sw" style="background:var(--t-${x.c.type})"></span>${esc(x.c.name)}</td><td data-l="${L[0]}">${f(x.c.id,3)}</td><td data-l="${L[1]}">${f(x.cap,4)}</td><td data-l="${L[2]}">${f(x.c.len,2)}</td><td data-l="${L[3]}">${f(x.vol,1)}</td></tr>`).join("")}</tbody></table></div>
+      ${det("Volumen interno de la sarta",(()=>{ const rows=r.int.slice().reverse().filter(x=>x.c.len>1e-6), sk=v=>r.cap>0?` · ${U(v/r.cap,0,"stk")}`:"";
+        return `<p class="note vi-h">${offB()?`Con la broca a <b>${U(str.bottom,0,"ft")}</b>, ${U(z0(S.depth)-str.bottom,0,"ft")} arriba del fondo.`:`Con la broca en fondo, a <b>${U(str.bottom,0,"ft")}</b>.`} De arriba hacia abajo, lo que está en el pozo:</p>
+        <ul class="hv-l vi-l">${rows.map(x=>`<li><span class="vh-n"><span class="sw" style="background:var(--t-${x.c.type})"></span>${esc(x.c.name)}</span><span class="vh-v">${U(x.vol,1,"bbl")}${sk(x.vol)}</span><small>${U(x.c.top,0,"ft")} a ${U(x.c.bot,0,"ft")} · ${f(x.c.len,2)} ft × ${f(x.cap,4)} bbl/ft (ID ${f(x.c.id,3)} in)</small></li>`).join("")}</ul>
       ${tots([["Volumen interno total",`${U(r.vInt,1,"bbl")} · ${stkV(r.stkInt)}`],[`Strokes de la línea de superficie (${U(r.line,1,"bbl")})`,stkV(r.stkLine)],["Superficie a broca = suma",stkV(r.stkBit)]])}`; })(),desk)}
       ${det("Volumen anular por tramo y velocidad anular",annTable(r))}
       ${det("Otros volúmenes",tots([[`Volumen del pozo sin sarta, de superficie al fondo (${U(z0(S.depth),0,"ft")})`,U(r.vHole,1,"bbl")],[nFi?`Desplazamiento del acero de la sarta (con peso de ficha en ${nFi} de ${cl.length} ${plural(cl.length,"herramienta","herramientas")}, como en Hoja de viaje)`:"Desplazamiento del acero de la sarta (tubo liso, sin tool joints)",U(stlV,1,"bbl")]],1))}
