@@ -3088,6 +3088,7 @@ function migrate(s,r){
   s.lodo.mix=Object.assign({},DEF.lodo.mix,o(r.lodo)&&o(r.lodo.mix)?r.lodo.mix:{});
   s.npumps=pick(r.npumps,[1,2,3],1); s.flowBy=r.flowBy==="spm"?"spm":"gpm"; s.spp=n(r.spp)?num(r.spp):null;
   const fl=k=>o(r.trip)&&Array.isArray(r.trip[k])?r.trip[k].slice(0,60).map(v=>n(v)?num(v):null):[], cf=k=>o(r.trip)&&o(r.trip[k])&&n(r.trip[k].L)&&n(r.trip[k].n)&&n(r.trip[k].B)?Object.assign({L:num(r.trip[k].L),n:num(r.trip[k].n),B:num(r.trip[k].B)},n(r.trip[k].w)?{w:num(r.trip[k].w)?1:0}:{},n(r.trip[k].T)?{T:num(r.trip[k].T)}:{}):null;
+  const cc=(x,k)=>o(x)&&o(x[k])&&n(x[k].b)&&n(x[k].o)?{b:num(x[k].b),o:num(x[k].o)}:null; s.cal.cfg=cc(r.cal,"cfg"); s.run.calCfg=cc(r.run,"calCfg");
   s.trip.fill=fl("fill"); s.trip.fillIn=fl("fillIn"); s.trip.cfg=cf("cfg"); s.trip.cfgIn=cf("cfgIn");
   s.lodo.fin=!!s.lodo.fin; s.lodo.dilFin=o(r.lodo)&&("dilFin" in r.lodo)?!!r.lodo.dilFin:s.lodo.fin;      /* antes había una sola casilla para densificar y diluir */
   s.trip.dir=pick(s.trip.dir,["out","in"],"out"); s.trip.wet=!!s.trip.wet; s.trip.slugBy=pick(s.trip.slugBy,["mw","vol"],"mw");
@@ -3150,12 +3151,15 @@ function compute(s, str, doh){
     minBit:mn(vInt+line), minBU:mn(vAnn), minTot:mn(vInt+line+vAnn), spm: cap>0? z0(s.gpm)/(cap*42):null};
 }
 const dOH = s => s.useEst ? z0(s.holeEst) : z0(s.holeTeo);
+/* strokes reales del calibrador: se guardan con la profundidad de la broca (o del casing) y los pies de hueco abierto con que se contaron.
+   Si después cambian, esos strokes ya no corresponden al pozo y no se calcula el hueco. Corregir la bomba o la sarta no los invalida: es corregir datos del mismo conteo. */
+const calOld = (o,stk,sig,k="cfg") => { const c=o&&o[k]; return stk>0&&c&&typeof c==="object"&&(Math.abs(z0(c.b)-sig.b)>0.5||Math.abs(z0(c.o)-sig.o)>0.5) ? {b:z0(c.b),o:z0(c.o)} : null; };
 function caliper(s){
   const str=drillString(s), r=compute(s,str,z0(s.holeTeo)); let Loh=0; { const d=str.bottom, hb=new Set([0,d]); s.casings.forEach(c=>[z0(c.top),z0(c.shoe)].forEach(z=>{ if(z>0&&z<d) hb.add(z); })); const a=[...hb].sort((x,y)=>x-y); for(let i=0;i<a.length-1;i++) if(!holeAt(s,(a[i]+a[i+1])/2,0).cased) Loh+=a[i+1]-a[i]; }
   const vReal=z0(s.cal.stk)*r.cap-r.line, vTeo=r.vInt+r.vAnn, dif=vReal-vTeo, dt=z0(s.holeTeo);
-  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN;
-  const odOH = r.segs.reduce((m,g)=>(!g.cased&&g.comp.type!=="bit"&&g.comp.type!=="tricone")?Math.max(m,g.comp.od):m,0), ok = rad>0 && Math.sqrt(rad)>odOH;
-  return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
+  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig={b:str.bottom,o:Loh}, viejo=calOld(s.cal,z0(s.cal.stk),sig);
+  const odOH = r.segs.reduce((m,g)=>(!g.cased&&g.comp.type!=="bit"&&g.comp.type!=="tricone")?Math.max(m,g.comp.od):m,0), ok = !viejo && rad>0 && Math.sqrt(rad)>odOH;
+  return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, sig, viejo, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
 }
 function spot(s){
   const str=drillString(s), r=compute(s,str,dOH(s)); let rem=z0(s.pill.vol), top=str.bottom; const used=[];
@@ -3308,7 +3312,7 @@ function tripSheet(s){
   const str=drillString(s), t=s.trip, L=z0(t.stand), nRaw=z0(t.n), n=Math.floor(nRaw), wet=!!t.wet, out=t.dir!=="in", B=str.bottom, cap=pumpOut(s.pump);
   const comps=str.comps.filter(c=>c.len>0).slice().reverse();      /* como salen: primero lo que está en superficie */
   const porPie=comps.map(c=>{ const o=z0(s.string[c.i].ppf), d=tubDispl(c,o); return {c,herramienta:c.name,ppf:o>0?o:ppfCalc(c),ficha:o>0,acero:d.steel,cap:d.cap,cerrado:d.wet,d:wet?d.wet:d.steel}; });
-  const vol=(a,b)=>porPie.reduce((v,x)=>v+x.d*Math.max(0,Math.min(b,x.c.bot)-Math.max(a,x.c.top)),0), names=(a,b)=>porPie.filter(x=>Math.min(b,x.c.bot)-Math.max(a,x.c.top)>1e-9).map(x=>x.herramienta);
+  const vol=(a,b)=>porPie.reduce((v,x)=>v+x.d*Math.max(0,Math.min(b,x.c.bot)-Math.max(a,x.c.top)),0), capV=(a,b)=>porPie.reduce((v,x)=>v+x.cap*Math.max(0,Math.min(b,x.c.bot)-Math.max(a,x.c.top)),0), names=(a,b)=>porPie.filter(x=>Math.min(b,x.c.bot)-Math.max(a,x.c.top)>1e-9).map(x=>x.herramienta);
   const st=v=>cap>0?v/cap:null, first=porPie[0]||null, ok=L>0&&n>=1&&B>0&&porPie.length>0;
   const total=vol(0,B), paradas=L>0?Math.floor(B/L+1e-9):0, resto=L>0?Math.max(0,B-paradas*L):0;
   /* los valores reales se guardan por sentido del viaje (fill sacando, fillIn metiendo), con los datos con que se anotaron (cfg): si ya no coinciden, no se calculan diferencias */
@@ -3321,13 +3325,14 @@ function tripSheet(s){
     for(let k=0;k<Math.min(nf,60);k++){ const x0=k*step, x1=Math.min(B,(k+1)*step), a=out?x0:B-x1, b=out?x1:B-x0, teo=vol(a,b); ac+=teo;
       const rv=fills[k], real=rv!=null&&isFinite(num(rv))?num(rv):null, dif=real==null||desfase?null:real-teo; if(dif!=null){ dAc+=dif; hay=true; }
       const full=x1-x0>=step-1e-6, sale=names(a,b);
-      filas.push({k,paradas:(k+1)*n,parcial:!full,parN:paradas,parFt:resto,largo:x1-x0,broca:out?B-x1:x1,sale:out?sale:sale.slice().reverse(),teo,teoAc:ac,real,dif,difAc:hay?dAc:null}); } }
+      filas.push({k,tub:capV(a,b),paradas:(k+1)*n,parcial:!full,parN:paradas,parFt:resto,largo:x1-x0,broca:out?B-x1:x1,sale:out?sale:sale.slice().reverse(),teo,teoAc:ac,real,dif,difAc:hay?dAc:null}); } }
   const con=filas.filter(r=>r.dif!=null), teoCon=con.reduce((a,r)=>a+r.teo,0), realCon=con.reduce((a,r)=>a+r.real,0);
   /* porN: lo que pide el primer renglón de la tabla (las primeras n paradas que salen o entran), con todas las herramientas que toca */
   const porN=ok?filas[0].teo:null, capTub=porPie.reduce((v,x)=>v+x.cap*x.c.len,0);
   return {ok,wet,out,L,n,nRaw,B,porPie,first,porParada:first?first.d*L:null,porN,stkN:porN==null?null:st(porN),primeras:ok?filas[0].sale:[],largoN:ok?filas[0].largo:null,soloPrimera:ok&&filas[0].sale.length===1&&!!first&&filas[0].sale[0]===first.herramienta,
     porNTuberia:first&&ok?first.d*L*n:null,total,stkTotal:st(total),paradas,resto,filas,nFilas:nf,recortado,
-    llenadoTubN:first&&ok?first.cap*L*n:null,llenadoTubTotal:capTub,
+    llenadoTubN:ok?filas[0].tub:null,llenadoTubDP:first&&ok?first.cap*L*n:null,   /* lo que entra en las primeras n paradas (al meter, la broca y el BHA), no la tubería de arriba */
+    llenadoTubTotal:capTub,
     orden:(out?porPie:porPie.slice().reverse()).map(x=>x.herramienta),teoCon,realCon,difCon:con.length?realCon-teoCon:null,nCon:con.length,fk,ck,hayReal,desfase,
     sobran:fills.some((v,i)=>v!=null&&i>=Math.min(nf,60))};
 }
@@ -3387,8 +3392,8 @@ function casingSteel(s){ const str=casingString(s), c=str.comps[0], o=z0(s.run.p
 function caliperCsg(s){
   const str=casingString(s), r=compute(s,str,z0(s.holeTeo)); let Loh=0; { const d=str.bottom, hb=new Set([0,d]); s.casings.forEach(c=>[z0(c.top),z0(c.shoe)].forEach(z=>{ if(z>0&&z<d) hb.add(z); })); const a=[...hb].sort((x,y)=>x-y); for(let i=0;i<a.length-1;i++) if(!holeAt(s,(a[i]+a[i+1])/2,0).cased) Loh+=a[i+1]-a[i]; }
   const vReal=z0(s.run.calStk)*r.cap-r.line, vTeo=r.vInt+r.vAnn, dif=vReal-vTeo, dt=z0(s.holeTeo);
-  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, ok = rad>0 && Math.sqrt(rad)>z0(s.run.od);
-  return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
+  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig={b:str.bottom,o:Loh}, viejo=calOld(s.run,z0(s.run.calStk),sig,"calCfg"), ok = !viejo && rad>0 && Math.sqrt(rad)>z0(s.run.od);
+  return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, sig, viejo, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
 }
 /* un hueco calculado de más de 1.5 veces el teórico se avisa; de más del doble no se puede guardar */
 const holeOk = (d,teo) => !(teo>0)||d==null||d<=1.5*teo ? "ok" : d<=2*teo ? "revisar" : "no";
@@ -3558,7 +3563,8 @@ const cutSt=k=>k&&k.conc!=null?stRatio(k.conc,5):null;
 const tripSt=(ts,tl)=>{ const psi=z0(S.trip.psi), cur=ts.wet?tl.llena:tl.seca; return ts.out&&psi>0&&cur&&cur.psiN!=null?stRatio(cur.psiN,psi):null; };
 const lodoSt=C=>{ const l=S.lodo; if(l.op!=="den"||l.obj==null) return null; const w=weightUp(C), m=w.mat, obj=z0(l.obj); if(!w.ok) return null;
   return m.limite!=null&&obj>m.limite?["bad","Pasa el límite práctico"]:w.dv>0.35*w.vf?["bad","Demasiados sólidos"]:["ok","Dentro del límite práctico"]; };
-const maaspSt=x=>x&&x.ok?(x.mw>=x.emw?["bad","Sin margen"]:["ok","Con margen"]):null;
+/* margen de densidad sobre el lodo actual: igual que el esquema, menos de 0.5 ppg se avisa */
+const MARG_MIN=0.5, maaspSt=x=>x&&x.ok?(x.mw>=x.emw?["bad","Sin margen"]:x.emw-x.mw<MARG_MIN?["warn","Margen pequeño"]:["ok","Con margen"]):null;
 const pumpSt=()=>{ const lim=pumpLimits(S), ps=pumpSet(S), use=lim.pumps.filter(p=>p.on), hm=use.length&&use.every(p=>p.hhpMax!=null)?use.reduce((a,p)=>a+p.hhpMax,0):null;
   return {p:stRatio(lim.spp,lim.pMax),q:stRatio(use.length?ps.gpm:null,lim.qMax),h:stRatio(lim.hhpUso,hm)}; };
 /* flt1 · 4: un solo aviso cuando varias fichas quedarían en «—» por el mismo dato que falta, con un botón que lleva al campo */
@@ -3808,6 +3814,7 @@ function outputs0(){
     else {
     if(c.Loh<=0) mm.push(["bad","no hay hueco abierto que medir. La zapata más profunda está a la profundidad de la broca o por debajo."]);
     else if(noS) mm.push(["info","ingresar los strokes reales para calcular el hueco."]);
+    else if(c.viejo) mm.push(calOldMsg(c.viejo,c.sig,"la broca","calok","calclr"));
     else if(c.d==null) mm.push(["bad","con esos strokes reales el volumen no alcanza para un hueco mayor que la tubería. Revisar el conteo de strokes o los datos de Bomba."]);
     else if(c.dif<0) mm.push(["warn","el volumen real es menor que el teórico; el hueco calculado queda menor que el hueco teórico. Revisar el conteo de strokes y la eficiencia de la bomba."]);
     const dt=z0(S.holeTeo), hk=holeOk(c.d,dt); if(c.d!=null&&hk!=="ok") mm.push(holeMsg(c.d,dt,hk)); if(z0(S.holeEst)>2*dt&&dt>0) mm.push(["warn",`el hueco estimado (${fd(z0(S.holeEst))} in) es más del doble del hueco teórico (${fd(dt)} in).`]);
@@ -3817,8 +3824,8 @@ function outputs0(){
     /* sin strokes reales, el hueco y la diferencia quedarían en «—» por el mismo motivo: un aviso con el botón al campo */
     const msS=noS&&!noOH; if(msS){ const i=mm.findIndex(x=>x[1]==="ingresar los strokes reales para calcular el hueco."); if(i>=0) mm.splice(i,1); }
     h+=msgs(mm)+`<div class="card stt"><h2>Resultado</h2>
-      ${msS?missCard("Faltan los strokes reales.","Ingresar los strokes reales","i-cal-stk"):""}<div class="tiles">${msS?"":tile(c.d==null?"—":Ud(c.d),"Hueco calculado",noOH?NOH:noS?FS:c.d==null?(cc?"No se puede calcular con estos strokes reales. Ver el aviso de arriba.":NOPUMP):c.dif<0?`Menor que el teórico de ${Ud(dt)}`:`Área ${U(c.exc,1,"%")} mayor que la teórica (washout)`,true)}${tile(cc?U(c.stkTeo,0,"stk"):"—","Strokes teóricos",cc?(noS?`Con hueco teórico de ${Ud(dt)}`:`Reales: ${U(stkR,0,"stk")} · ${f(Math.abs(ds),0)} ${ds<0?"menos":"más"}`):NOPUMP)}${msS?"":tile(noS||vNeg?"—":U(c.dif,1,"bbl"),"Diferencia de volumen",noS?FS:vNeg?(cc?`No se calcula: los strokes reales no alcanzan ni para la línea de superficie (${U(c.r.line,1,"bbl")}).`:NOPUMP):`Real ${U(c.vReal,1,"bbl")} − teórico ${U(c.vTeo,1,"bbl")}`)}</div>
-      ${more([c.d!=null&&!noOH&&!noS?["Hueco calculado",`Diámetro promedio de los ${U(c.Loh,0,"ft")} de hueco abierto. ${c.dif<0?`Menor que el hueco teórico de ${Ud(dt)}: revisar el conteo de strokes o la eficiencia de la bomba.`:`El área del hueco es ${U(c.exc,1,"%")} mayor que la teórica de ${Ud(dt)} (washout).`}${bu}`]:null,cc?["Strokes teóricos",`Circulación completa con hueco teórico de ${Ud(dt)}, con la línea de superficie.${noS?"":` Strokes reales: ${U(stkR,0,"stk")}, ${f(Math.abs(ds),0)} ${ds<0?"menos":"más"} que los teóricos.`}`]:null,!noS&&!vNeg?["Diferencia de volumen",`Volumen real ${U(c.vReal,1,"bbl")} − volumen teórico ${U(c.vTeo,1,"bbl")}. Ambos son sarta + anular, sin la línea de superficie.`]:null],`<p class="note">Supuestos: sin pérdidas de circulación, desplazamiento de la bomba confiable y toda la diferencia está en el hueco abierto.</p>`)}
+      ${msS?missCard("Faltan los strokes reales.","Ingresar los strokes reales","i-cal-stk"):""}<div class="tiles">${msS?"":tile(c.d==null?"—":Ud(c.d),"Hueco calculado",noOH?NOH:noS?FS:c.d==null?(cc?"No se puede calcular con estos strokes reales. Ver el aviso de arriba.":NOPUMP):c.dif<0?`Menor que el teórico de ${Ud(dt)}`:`Área ${U(c.exc,1,"%")} mayor que la teórica (washout)`,true)}${tile(cc?U(c.stkTeo,0,"stk"):"—","Strokes teóricos",cc?(noS?`Con hueco teórico de ${Ud(dt)}`:`Reales: ${U(stkR,0,"stk")} · ${f(Math.abs(ds),0)} ${ds<0?"menos":"más"}`):NOPUMP)}${msS?"":tile(noS||vNeg||c.viejo?"—":U(c.dif,1,"bbl"),"Diferencia de volumen",noS?FS:c.viejo?"No se calcula: los strokes son de otra posición de la broca. Ver el aviso de arriba.":vNeg?(cc?`No se calcula: los strokes reales no alcanzan ni para la línea de superficie (${U(c.r.line,1,"bbl")}).`:NOPUMP):`Real ${U(c.vReal,1,"bbl")} − teórico ${U(c.vTeo,1,"bbl")}`)}</div>
+      ${more([c.d!=null&&!noOH&&!noS?["Hueco calculado",`Diámetro promedio de los ${U(c.Loh,0,"ft")} de hueco abierto. ${c.dif<0?`Menor que el hueco teórico de ${Ud(dt)}: revisar el conteo de strokes o la eficiencia de la bomba.`:`El área del hueco es ${U(c.exc,1,"%")} mayor que la teórica de ${Ud(dt)} (washout).`}${bu}`]:null,cc?["Strokes teóricos",`Circulación completa con hueco teórico de ${Ud(dt)}, con la línea de superficie.${noS?"":` Strokes reales: ${U(stkR,0,"stk")}, ${f(Math.abs(ds),0)} ${ds<0?"menos":"más"} que los teóricos.`}`]:null,!noS&&!vNeg&&!c.viejo?["Diferencia de volumen",`Volumen real ${U(c.vReal,1,"bbl")} − volumen teórico ${U(c.vTeo,1,"bbl")}. Ambos son sarta + anular, sin la línea de superficie.`]:null],`<p class="note">Supuestos: sin pérdidas de circulación, desplazamiento de la bomba confiable y toda la diferencia está en el hueco abierto.</p>`)}
       <div class="sep"><h3 style="margin-top:0">Guardar como hueco estimado</h3><p class="ln" style="margin-top:0">${c.d==null?`Hueco estimado guardado: <b>${est}</b>.`:eq?`Hueco estimado guardado: <b>${est}</b> (igual al calculado).`:`Hueco estimado guardado ahora: <b>${est}</b>. El hueco calculado con estos strokes es <b>${Ud(c.d)}</b>; todavía no se ha guardado.`}</p>
       ${c.d==null?"":hk==="no"?`<div class="row" style="margin-top:10px"><button type="button" class="p" data-a="usecal" disabled>Guardar como hueco estimado</button><span class="gris" style="flex:1 1 260px">No se puede guardar un hueco de más del doble del teórico.</span></div>`:`<div class="row" style="margin-top:10px"><button type="button" class="p" data-a="usecal">Guardar ${f(c.d,2)} in como hueco estimado</button><span class="gris" style="flex:1 1 260px">Al guardar, Volúmenes y strokes, Píldora, Cortes, Bajada de casing y Lodo pasan a calcular con el hueco estimado.</span></div>`}
       <div class="row man"><label for="i-holeEst">${c.d==null?"Ingresar el hueco estimado a mano:":"o ingresarlo a mano:"}</label>${cell("holeEst","n","Hueco estimado (in)")}<span>in</span></div>
@@ -4177,10 +4184,12 @@ function outViaje(X){
   const nf=ts.porPie.filter(x=>x.ficha).length, nt=ts.porPie.length, prim=ts.primeras.map(esc).join(" + "), lN=U(ts.largoN,0,"ft");
   const sHero=!okT?FT:out?(ts.soloPrimera?`Lodo para reponer el ${dName} de ${nPar} (${lN}) de ${nm}, la primera tubería que sale.${st(ts.stkN)}`:`Lodo para reponer el ${dName} de ${primN(n)} (${lN}): ${prim}. Es el primer renglón de la tabla.${st(ts.stkN)}`)
     :`Lodo que retorna por el ${dName} al meter ${primN(n)} (${lN}): ${prim}.${ts.soloPrimera?"":` Con ${nm}, ${cada} retornan ${U(ts.porNTuberia,1,"bbl")}.`}${st(ts.stkN)}`;
-  const tubo=!out&&wet?tile(okT?U(ts.llenadoTubN,1,"bbl"):"—",`Llenado de la tubería ${cada}`,okT?`Lodo para llenar por dentro ${nPar} de ${nm}: capacidad interna ${U(fs.cap,4,"bbl/ft")} × ${U(n*L,0,"ft")}.${st(c0?ts.llenadoTubN/X.r.cap:null)} Llenado total de la sarta: ${U(ts.llenadoTubTotal,1,"bbl")}.`:FT):"";
-  /* resultado (hv2): tres preguntas, cada número una sola vez. 1) cuánto llenar, por herramienta; 2) qué pasa si no se llena (el estado va aquí: es de presión); 3) el viaje completo */
   const kD=wet?"cerrado":"acero", stkT=v=>c0&&v!=null?` · ${U(v/X.r.cap,0,"stk")}`:"";
-  const porH=(out?ts.porPie:ts.porPie.slice().reverse()).filter(x=>x.c.len>0.5).map(x=>{ const full=okT&&x.c.len>=n*L-1e-6, v=full?x[kD]*n*L:x[kD]*x.c.len, pp=L>0?x[kD]*L:null;
+  const tuboH=!out&&wet&&okT?ts.porPie.slice().reverse().filter(x=>x.c.len>0.5&&x.cap*Math.min(x.c.len,n*L)>0.05).map(x=>{ const full=x.c.len>=n*L-1e-6, v=full?x.cap*n*L:x.cap*x.c.len, pp=L>0?x.cap*L:null;
+    return `<li><span class="vh-n">${esc(x.herramienta)}</span><span class="vh-v">${nw(U(v,1,"bbl")+stkT(v))}</span><small>${full?`${cada}${pp!=null?` · ${U(pp,2,"bbl")} por parada`:""}`:`toda la herramienta, ${U(x.c.len,0,"ft")}`} · ID ${f(x.c.id,3)} in</small></li>`; }).join(""):"";
+  const tubo=!out&&wet?`<div class="hv-q1">${tile(okT?U(ts.llenadoTubN,1,"bbl"):"—",`Llenado de la tubería ${cada}`,okT?`Las primeras ${nParadas(n)}: ${ts.filas[0].sale.map(esc).join(" + ")}. Cambia según lo que entra, por su capacidad interna:`:FT,false)}${tuboH?`<ul class="hv-l">${tuboH}</ul>`:""}<p class="note" style="margin:6px 14px 10px">Llenado total de la sarta: ${U(ts.llenadoTubTotal,1,"bbl")}.</p></div>`:"";
+  /* resultado (hv2): tres preguntas, cada número una sola vez. 1) cuánto llenar, por herramienta; 2) qué pasa si no se llena (el estado va aquí: es de presión); 3) el viaje completo */
+  const porH=(out?ts.porPie:ts.porPie.slice().reverse()).filter(x=>x.c.len>0.5&&x.cap*Math.min(x.c.len,n*L)>0.05).map(x=>{ const full=okT&&x.c.len>=n*L-1e-6, v=full?x[kD]*n*L:x[kD]*x.c.len, pp=L>0?x[kD]*L:null;
     return `<li><span class="vh-n">${esc(x.herramienta)}</span><span class="vh-v">${okT?nw(U(v,1,"bbl")+stkT(v)):"—"}</span><small>${okT?(full?`${cada}${pp!=null?` · ${U(pp,2,"bbl")} por parada`:""}`:`toda la herramienta, ${U(x.c.len,0,"ft")}${pp!=null&&x.c.len>=L?` · ${U(pp,2,"bbl")} por parada`:""}`):""}</small></li>`; }).join("");
   const q1=tile(okT?U(ts.porN,1,"bbl"):"—",out?`¿Cuánto llenar? ${cada[0].toUpperCase()+cada.slice(1)}`:`¿Cuánto retorna? ${cada[0].toUpperCase()+cada.slice(1)}`,okT?`${ts.soloPrimera?`Mientras ${out?"sale":"entra"} ${nm}${c0&&ts.stkN!=null?` (${U(ts.stkN,0,"stk")})`:""}`:`Las primeras ${nParadas(n)}: ${prim}`}. Cambia según la herramienta ${out?"que sale":"que entra"}:`:FT,true);
   const pr=cur.peor, p1=cur.pri, varia=pr&&p1&&cur.filas.length>1&&pr.k!==p1.k&&pr.caida-p1.caida>0.5, qn=x=>x.sale.map(y=>esc(y)).join(" + ");
@@ -4387,6 +4396,7 @@ function outMaasp(){
     if(!(x.tvd>0)) mm.push(["bad","falta la profundidad de la zapata, TVD. No hay casing instalado en Pozo y sarta."]); else if(x.tvdPorDefecto) mm.push(["info",`se usa la profundidad medida de la zapata más profunda (${f(x.tvd,0)} ft) como TVD. En pozo desviado, ingresar la TVD de la zapata.`]);
     else if(x.zapataMD>0&&x.tvd>x.zapataMD+1e-9) mm.push(["warn",`la profundidad de la zapata, TVD (${f(x.tvd,0)} ft) es mayor que su profundidad medida (${f(x.zapataMD,0)} ft).`]);
     if(!(mw>0)) mm.push(["bad",MWMISS]); else if(x.emw!=null&&mw>=x.emw) mm.push(["bad",`el peso del lodo actual (${f(mw,2)} ppg) es mayor o igual que el peso equivalente de la prueba (${f(x.emw,2)} ppg): no queda margen (MAASP = 0).`]);
+    else if(x.ok&&x.emw-mw<MARG_MIN) mm.push(["warn",`el margen entre la prueba (${f(x.emw,2)} ppg) y el lodo actual (${f(mw,2)} ppg) es de solo ${f(x.emw-mw,2)} ppg, menos de ${f(MARG_MIN,1)} ppg: la MAASP es de ${f(x.maasp,0)} psi y cualquier aumento del peso del lodo o presión en el anular la consume.`]);
     if(x.emw!=null&&(x.emw<8||x.emw>22)) mm.push(["warn",`el peso equivalente de la prueba (${f(x.emw,2)} ppg) está fuera de lo usual (8 a 22 ppg).`]);
   }
   mm.push(...mwWarn());
@@ -4404,6 +4414,7 @@ function outMaasp(){
 function outCalCsg(X){
   const C=X.C, c=caliperCsg(C), stkR=z0(S.run.calStk), has=stkR>0, dt=z0(S.holeTeo), cc=c.r.cap>0, mm=[], ds=stkR-c.stkTeo, hk=holeOk(c.d,dt);
   if(has){ if(c.Loh<=0) mm.push(["bad","no hay hueco abierto que medir: la zapata del casing que se baja está dentro de un casing instalado."]);
+    else if(c.viejo) mm.push(calOldMsg(c.viejo,c.sig,"la zapata del casing","runok","runclr"));
     else if(c.d==null) mm.push(["bad","con esos strokes reales el volumen no alcanza para un hueco mayor que el casing. Revisar el conteo de strokes o los datos de Bomba."]);
     else if(c.dif<0) mm.push(["warn","el volumen real es menor que el teórico; el hueco calculado queda menor que el hueco teórico."]);
     if(hk!=="ok") mm.push(holeMsg(c.d,dt,hk)); }
@@ -4416,6 +4427,9 @@ function outCalCsg(X){
     ${c.d==null?"":`<p class="ln">${eqE?`Hueco estimado guardado: <b>${estT()}</b> (igual al calculado).`:`Hueco estimado guardado ahora: <b>${estT()}</b>. El hueco calculado con el casing es <b>${Ud(c.d)}</b>; todavía no se ha guardado.`}</p><div class="row" style="margin-top:10px">${hk==="no"?`<button type="button" class="p" disabled>Guardar como hueco estimado</button><span class="gris" style="flex:1 1 260px">No se puede guardar un hueco de más del doble del teórico.</span>`:`<button type="button" class="p" data-a="usecalc">Guardar ${fd(c.d)} in como hueco estimado</button><span class="gris" style="flex:1 1 260px">Al guardar, Volúmenes y strokes, Píldora, Cortes, Bajada de casing y Lodo pasan a calcular con el hueco estimado.</span>`}</div>${sv?`<p class="okl" role="status">Guardado. Los cálculos usan ahora el hueco estimado de ${Ud(c.d)}.</p>`:""}`}
     <div class="howw">${fxA("f-hueco")}${det("Paso a paso con el casing",`<div class="scroll"><table class="kv"><thead><tr><th>Concepto</th><th>Valor</th></tr></thead><tbody>${L.map(([a,b,v,hl])=>`<tr${hl?' class="hl"':""}><td>${a}${b?`<small>${b}</small>`:""}</td><td>${v}</td></tr>`).join("")}</tbody></table></div><p class="note">No mide el hueco que queda debajo de la zapata del casing.</p>`)}</div>`:`<div class="fxr">${fxA("f-hueco")}</div>`}</div>`;
 }
+/* aviso de strokes anotados en otra posición de la broca o del casing, con los dos botones para resolverlo */
+const calOldMsg = (v,sig,quien,ok,clr) => ["warn",`los strokes reales se anotaron con ${quien} a ${f(v.b,0)} ft MD y ${f(v.o,0)} ft de hueco abierto; ahora ${quien} está a ${f(sig.b,0)} ft MD y hay ${f(sig.o,0)} ft de hueco abierto. Esos strokes no corresponden al pozo de ahora y el hueco no se calcula. Si los strokes se contaron así como está ahora, confirmarlos; si no, borrarlos y anotar el conteo nuevo.`,
+  `<div class="row" style="margin-top:8px"><button type="button" data-a="${ok}">Los strokes son de ahora</button><button type="button" data-a="${clr}">Borrar los strokes</button></div>`];
 const holeMsg = (d,teo,hk) => ["warn",hk==="no"?`el hueco calculado (${fd(d)} in) es más del doble del hueco teórico (${fd(teo)} in). No es un resultado creíble: revisar los strokes reales y los datos de Bomba.`:`el hueco calculado (${fd(d)} in) es más de 1.5 veces el hueco teórico (${fd(teo)} in). Revisar el conteo de strokes, la eficiencia de la bomba y si hubo pérdidas antes de guardarlo.`];
 
 /* ---------- esquema SVG ---------- */
@@ -4717,6 +4731,8 @@ document.addEventListener("input",e=>{ const el=e.target; if(el.id==="pslider"){
   else { const v=num(el.value); el.setAttribute("aria-invalid",String(!(isFinite(v)&&v>=0))); set(k,isFinite(v)?v:(el.dataset.opt?null:0)); }
   /* hoja de viaje: al anotar el primer valor real se guardan los datos con que se anotó */
   { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B,w:ts.wet?1:0,T:Math.round(ts.total*1000)/1000}; } } }
+  /* tamaño de hueco: al anotar los strokes reales se guarda dónde estaba la broca (o el casing) y cuánto hueco abierto había */
+  if(k==="cal.stk") S.cal.cfg=z0(S.cal.stk)>0?caliper(CS()).sig:null; else if(k==="run.calStk") S.run.calCfg=z0(S.run.calStk)>0?caliperCsg(CS()).sig:null;
   /* MW único: el campo de Pozo y sarta y el de Boyancia escriben el mismo dato */
   if(k==="mw") S.buoy.mw=S.mw; else if(k==="buoy.mw") S.mw=S.buoy.mw;
   /* hueco estimado vacío o en cero: mientras falte no se calcula con él; al volver a escribirlo se retoma */
@@ -4767,6 +4783,9 @@ document.addEventListener("click",e=>{ const el=e.target.closest("[data-a]"); di
   else if(a==="runid"){ S.run.id=+el.dataset.v; fo="#i-run-id"; }
   else if(a==="mcmw"){ S.mc.mw=z0(S.mw); fo="#i-mc-mw"; }
   else if(a==="usecalc"){ const c=caliperCsg(CS()); if(c.d!=null&&holeOk(c.d,z0(S.holeTeo))!=="no"){ S.holeEst=Math.round(c.d*1000)/1000; S.useEst=true; } re=false; fo='[data-a="usecalc"]'; }
+  else if(a==="calok"){ S.cal.cfg=caliper(CS()).sig; re=false; fo="#i-cal-stk"; }
+  else if(a==="runok"){ S.run.calCfg=caliperCsg(CS()).sig; re=false; fo="#i-run-calStk"; }
+  else if(a==="calclr"||a==="runclr"){ if(el.dataset.c!=="1"){ arm(el,"Confirmar: se borran los strokes reales"); return; } if(a==="calclr"){ S.cal.stk=null; S.cal.cfg=null; fo="#i-cal-stk"; } else { S.run.calStk=null; S.run.calCfg=null; fo="#i-run-calStk"; } }
   else if(a==="usecal"){ const c=caliper(CS()); if(c.d!=null&&holeOk(c.d,z0(S.holeTeo))!=="no"){ S.holeEst=Math.round(c.d*1000)/1000; S.useEst=true; } re=false; fo='[data-a="usecal"]'; }
   if(re) inputs(); outputs();
   if(fo){ let t=document.querySelector(fo); if(t&&t.disabled) t=document.querySelector('[data-a="adds"]'); if(t) t.focus(); }

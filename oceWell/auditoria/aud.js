@@ -19,7 +19,7 @@ function randState(base){ const s=JSON.parse(JSON.stringify(base)); s.depth=Math
   for(let k=0;k<N;k++){ const s=k===0?base:randState(base);
     const A=await p.evaluate(s=>{ const doh=dOH(s), str=drillString(s), r=compute(s,str,doh), c=caliper(s), sp=spot(s), ts=tripSheet(s), tl=tripLevel(s), sl=slug(s), bu=buoy(s), ct=cuttings(s), wu=weightUp(s), dl=dilute(s), ma=maasp(s);
       const oldMC=S; S=s; const mc=mudcap(); S=oldMC;
-      return {auto:str.auto, cap:r.cap, vInt:r.vInt, vAnn:r.vAnn, stkBU:r.stkBU, stkBit:r.stkBit, stkTot:r.stkTot, minBU:r.minBU, line:r.line,
+      return {tsTub:ts.llenadoTubN, tsTubTot:ts.llenadoTubTotal, auto:str.auto, cap:r.cap, vInt:r.vInt, vAnn:r.vAnn, stkBU:r.stkBU, stkBit:r.stkBit, stkTot:r.stkTot, minBU:r.minBU, line:r.line,
         calVReal:c.vReal, calD:c.d, calLoh:c.Loh, spotTop:sp.top, tsFirst:ts.porN, tsTotal:ts.total, tsB:ts.B, tlCaida:tl.seca.caidaN, tlPri:tl.seca.priCaida, tlLlena:tl.llena.caidaN, tlPm:tl.seca.paradasMax, tlTodo:tl.seca.todo, tlPsi:tl.seca.psiN, tlCc:tl.capCasing,
         slVol:sl.vol, slRet:sl.retorno, slPres:sl.presion, buAir:bu.air, buWet:bu.wet, buHook:bu.hook,
         ctVol:ct.vol, ctConc:ct.conc, ctLag:ct.stkLag, ctRopMax:ct.ropMax, ctMwA:ct.mwAnular, wuLb:wu.lb, wuV0:wu.v0, wuVf:wu.vf, dlLiq:dl.vLiq, dlV0:dl.v0, maM:ma.maasp, maEmw:ma.emw, maTvd:ma.tvd, mcMw:mc.mw}; },s);
@@ -39,6 +39,7 @@ function randState(base){ const s=JSON.parse(JSON.stringify(base)); s.depth=Math
     // hoja de viaje: desplazamiento total y primeras n paradas
     { const st=V.st, wet=s.trip.wet, d=t=>{const stl=(t.od**2-t.id**2)/I.C; return wet?stl+t.id**2/I.C:stl;}; const tot=st.tools.reduce((a,t)=>a+d(t)*t.len,0); note('viaje total bbl',A.tsTotal,tot,s);
       const L=s.trip.stand*s.trip.n, out=s.trip.dir!=="in", a=out?0:Math.max(0,st.b-L), bb=out?Math.min(L,st.b):st.b; const first=st.tools.reduce((x,t)=>x+d(t)*Math.max(0,Math.min(bb,t.bot)-Math.max(a,t.top)),0); note('viaje primeras n paradas',A.tsFirst,first,s);
+      if(!out&&wet&&A.tsTub!=null){ const ci=t=>t.id**2/I.C; note('meter con flotador: llenado primeras n paradas',A.tsTub,st.tools.reduce((x,t)=>x+ci(t)*Math.max(0,Math.min(bb,t.bot)-Math.max(a,t.top)),0),s); note('meter con flotador: llenado total sarta',A.tsTubTot,st.tools.reduce((x,t)=>x+ci(t)*t.len,0),s); }
       // caída de nivel sacando seco: volumen de acero retirado / (cap casing en superficie − acero de lo que queda), tramo a tramo
       const cc=I.holeD(s,0,dohI)**2/I.C, ds=t=>(t.od**2-t.id**2)/I.C, tl=st.tools.filter(t=>t.len>0).slice().reverse(); // de superficie hacia abajo; t.top/t.bot = ft desde superficie
       // modelo: V sacado entre x0 y x1; la sarta sube y arriba queda lo que sigue: se llena (cc − d) de cada pieza restante; sin tubería, cc

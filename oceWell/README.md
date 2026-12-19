@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.19). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.20). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.19-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.19.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 26).
+- `pc/OceWell-1.20-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.20.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 27).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -38,3 +38,11 @@ Todas las profundidades dicen si son MD o TVD. Los scripts de la auditoría mate
 1. Caída de nivel: al sacar, la sarta sube, así que el volumen que sale se reparte en el espacio que deja la herramienta que queda arriba (casing − su desplazamiento), no la que salió. Se calcula para cada vez que se llena y se muestra la peor. Las paradas sin llenar se calculan desde cada parada del viaje y vale el punto más exigente.
 2. Integridad: los llenados reales guardan si la tubería iba seca o mojada (abierta o con flotador) y el teórico total. Si cambia, no se calculan diferencias y la app avisa por qué.
 3. Alertas: avisa si la diferencia acumulada, o la de un renglón, pasa de una tolerancia en bbl (1 bbl si no se cambia), sin porcentaje.
+
+## Revisión de los demás módulos (1.20)
+
+1. Meter con flotador (cálculo): el llenado de la tubería cada N paradas usaba la capacidad de la herramienta de arriba (drill pipe) por N paradas. Las primeras que entran son broca, DC y HWDP, con mucho menos ID. Ahora se calcula con lo que entra en cada tramo y se muestra por herramienta.
+2. Tamaño de hueco y tamaño de hueco con el casing (integridad): los strokes reales guardan la profundidad de la broca (o de la zapata del casing) y los pies de hueco abierto con que se contaron. Si cambian, no se calcula el hueco y la app avisa, con botones para confirmar los strokes o borrarlos. Corregir datos de bomba o de sarta no los invalida.
+3. MAASP (alertas): con menos de 0.5 ppg entre la prueba y el lodo actual, la ficha dice «Margen pequeño» y hay un aviso, igual que el esquema. Antes la ficha quedaba en verde.
+
+Bomba, Volúmenes, Píldora, Cortes, Bajada de casing, Lodo, Boyancia, Mud cap y Prueba negativa se revisaron sin hallazgos. `auditoria/aud.js` ahora también comprueba el llenado al meter con flotador.
