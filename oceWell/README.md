@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.20). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.20.1). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.20-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.20.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 27).
+- `pc/OceWell-1.20.1-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.20.1.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 28).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -46,3 +46,7 @@ Todas las profundidades dicen si son MD o TVD. Los scripts de la auditoría mate
 3. MAASP (alertas): con menos de 0.5 ppg entre la prueba y el lodo actual, la ficha dice «Margen pequeño» y hay un aviso, igual que el esquema. Antes la ficha quedaba en verde.
 
 Bomba, Volúmenes, Píldora, Cortes, Bajada de casing, Lodo, Boyancia, Mud cap y Prueba negativa se revisaron sin hallazgos. `auditoria/aud.js` ahora también comprueba el llenado al meter con flotador.
+
+## Aviso de strokes más claro (1.20.1)
+
+El aviso de strokes de otra posición muestra una tabla corta (al anotarlos / ahora) en vez de un párrafo largo. «Son de ahora» y «Borrar strokes» quedan lado a lado; borrar va en rojo y pide «Sí, borrar». La ficha del hueco dice que los strokes son de otra posición.
