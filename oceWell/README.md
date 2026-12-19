@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.21). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.21.1). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.21-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.21.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 29).
+- `pc/OceWell-1.21.1-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.21.1.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 30).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -66,3 +66,7 @@ Se revisaron los 15 hallazgos (H01–H15) de una auditoría independiente y se r
 - Longitud perforada o volumen/peso del lodo 1 en 0 ya no se toman como «vacío» (H14).
 
 `auditoria/aud.js` tiene la referencia nueva: caída de nivel por bisección con la capacidad a cada profundidad, píldora por tramos y volumen del sistema hasta TD.
+
+## Hueco teórico = OD de la broca (1.21.1)
+
+El hueco teórico y el OD de la broca en la sarta son un solo dato: al cambiar uno, cambia el otro. Si se deja vacío el hueco teórico, al salir del campo vuelve al OD de la broca. Al abrir un pozo guardado, la broca toma el hueco teórico. Si no hay broca en la sarta y falta el hueco teórico, no se calculan anular, fondo arriba ni circulación, y hay un solo aviso con lo que falta.

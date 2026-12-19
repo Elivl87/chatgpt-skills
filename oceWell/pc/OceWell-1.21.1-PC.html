@@ -3098,6 +3098,7 @@ function migrate(s,r){
   s.trip.dir=pick(s.trip.dir,["out","in"],"out"); s.trip.wet=!!s.trip.wet; s.trip.slugBy=pick(s.trip.slugBy,["mw","vol"],"mw");
   s.lodo.op=pick(s.lodo.op,["den","dil","mix"],"den"); s.lodo.mat=pick(s.lodo.mat,["bar","car","otro"],"bar"); s.lodo.mix.by=pick(s.lodo.mix.by,["fin","obj","vf"],"fin"); s.maasp.by=pick(s.maasp.by,["emw","pres"],"emw");
   s.mw = n(r.mw) ? num(r.mw) : (o(r.buoy)&&n(r.buoy.mw)) ? num(r.buoy.mw) : DEF.mw; s.buoy.mw=s.mw;
+  { const b=bitOf(s); if(b){ if(z0(s.holeTeo)>0) b.od=z0(s.holeTeo); else if(z0(b.od)>0) s.holeTeo=z0(b.od); } }
 }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 const num = v => { if(typeof v==="number") return v; const t=String(v==null?"":v).trim().replace(/["”]$/,"").replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?![\d\/]))/g,"$1"); let m;
@@ -3137,6 +3138,8 @@ const trimTxt = (s,str) => { const t=trimInfo(s,str); if(!t) return ""; const lc
   return `Con la broca a ${U(str.bottom,0,"ft")} la sarta no cabe completa: ya salió ${o}. En el pozo queda ${i}.`; };
 function casingString(s){ const d=Math.max(0,Math.min(z0(s.run.depth),z0(s.depth))); return {comps:[{name:s.run.name,type:"csg",od:z0(s.run.od),id:z0(s.run.id),len:d,top:0,bot:d,i:0}],auto:d,bottom:d}; }
 function lastShoe(s){ const d=z0(s.depth); return s.casings.filter(c=>z0(c.id)>0).reduce((m,c)=>Math.max(m,Math.min(z0(c.shoe),d)),0); }
+/* hueco teórico = OD de la broca: es un solo dato, se escribe en cualquiera de los dos lugares */
+const bitOf = s => (s.string||[]).find(x=>x.type==="bit"||x.type==="tricone")||null;
 function holeAt(s,z,doh){ let id=null; for(const c of s.casings){ if(z0(c.shoe)>z && z0(c.top)<=z && z0(c.id)>0 && (id===null||z0(c.id)<id)) id=z0(c.id); } return id===null ? {d:doh,cased:false} : {d:id,cased:true}; }
 function compute(s, str, doh){
   const cap=pumpOut(s.pump), q=z0(s.gpm)/42, line=z0(s.line), depth=z0(s.depth);
@@ -3190,7 +3193,8 @@ function checks(s,str,segs,mode){
     const blk=cs.filter(k=>z0(k.top)<c.bot-1e-9 && c.od>z0(k.id)+1e-9).sort((a,k)=>z0(a.id)-z0(k.id))[0];
     if(blk) m.push(["bad",`${c.name} (OD ${f(c.od,3)} in) no pasa por ${blk.name} (ID ${f(z0(blk.id),3)} in). Revisar el OD.`]); });
   const bad=new Set(); segs.forEach(g=>{ if(!g.fit&&!g.cased) bad.add(g.comp.name); });
-  bad.forEach(n=>m.push(["bad",`el OD de ${n} es mayor que el hueco teórico de ${f(z0(s.holeTeo),3)} in. Revisar el OD o el hueco teórico.`]));
+  if(!(z0(s.holeTeo)>0)) m.push(["bad","falta el hueco teórico (diámetro de la broca). Sin él no se calcula el anular. Ingresarlo en Pozo y sarta."]);
+  else bad.forEach(n=>m.push(["bad",`el OD de ${n} es mayor que el hueco teórico de ${f(z0(s.holeTeo),3)} in. Revisar el OD o el hueco teórico.`]));
   segs.filter(g=>g.len>0&&g.cap<=1e-9&&g.fit&&g.comp.type!=="bit"&&g.comp.type!=="tricone").forEach(g=>m.push(["bad",`${g.comp.name} no deja espacio anular entre ${f(g.top,0)} y ${f(g.bot,0)} ft (${g.cased?"ID del casing":"hueco"} ${f(g.hole,3)} in, OD ${f(g.comp.od,3)} in). Ese tramo se cuenta en cero.`]));
   if(s.useEst && z0(s.holeEst)<z0(s.holeTeo)) m.push(["warn",`el hueco estimado (${f(z0(s.holeEst),2)} in) es menor que el hueco teórico (${f(z0(s.holeTeo),2)} in).`]);
   if([s.depth,s.holeTeo,s.holeEst,s.gpm,s.line].concat(s.pump.manual?[s.pump.bbl]:[s.pump.liner,s.pump.stroke,s.pump.eff,s.pump.type==="duplex"?s.pump.rod:0]).some(neg)||s.casings.some(c=>[c.od,c.id,c.top,c.shoe].some(neg))||s.string.some(c=>[c.od,c.id,c.len].some(neg))||(mode==="csg"&&[s.run.od,s.run.id,s.run.depth].some(neg))) m.push(["bad","hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]);
@@ -3534,7 +3538,7 @@ function inputs(){
     h+=ph("Pozo y sarta","Describe el pozo como está hoy. Estos datos los usan todas las páginas de cálculo.");
     h+=`<div class="card"><h2>Datos del pozo</h2><p class="sub">Todas las profundidades de esta página son medidas (MD).</p>
       ${wtBlock()}
-      <div class="fields">${fld("Profundidad del pozo, MD","depth","ft","Profundidad medida (MD) del fondo, hoy.")}${opt("Profundidad de la broca, MD","bit","ft","Vacío = broca en fondo.")}${fld("Hueco teórico","holeTeo","in","Diámetro de la broca.")}${fld("Peso del lodo, MW","mw","ppg","Lodo que hay en el pozo. Lo usan Boyancia, Hoja de viaje, Lodo y Presiones.")}</div>
+      <div class="fields">${fld("Profundidad del pozo, MD","depth","ft","Profundidad medida (MD) del fondo, hoy.")}${opt("Profundidad de la broca, MD","bit","ft","Vacío = broca en fondo.")}${fld("Hueco teórico","holeTeo","in",bitOf(S)?"Diámetro de la broca. Es el mismo dato que el OD de la broca en la sarta: al cambiar uno, cambia el otro.":"Diámetro de la broca.")}${fld("Peso del lodo, MW","mw","ppg","Lodo que hay en el pozo. Lo usan Boyancia, Hoja de viaje, Lodo y Presiones.")}</div>
       <p class="ro">Hueco estimado: <b>${estT()}</b>. Sale de la página <a href="#caliper">Tamaño de hueco</a>.</p></div>`;
     h+=`<div class="card"><h2>Casings instalados</h2><p class="sub">Tope 0 = el casing llega a superficie. Para un liner, ingresar la profundidad de su tope.</p>
       ${S.casings.length?`<div class="scroll"><table class="ed cs"><thead><tr><th>Casing</th><th>OD (in)</th><th>ID (in)</th><th>Tope, MD (ft)</th><th>Zapata, MD (ft)</th><th></th></tr></thead><tbody>
@@ -3736,7 +3740,7 @@ function outputs0(){
   /* frase de una tarjeta de strokes: si falta la bomba o el caudal, lo dice */
   const tm=x=>q0?`, ${U(x,1,"min")} ${atQ}`:"", miss=(c0?"":" "+NOPUMP)+(q0?"":" Falta el caudal en la página Bomba para calcular los minutos.");
   /* sarta más larga que la profundidad de la broca: no se muestran resultados hasta corregirla */
-  const blk=tab!=="casing"&&str.auto<0, BLK="No se calcula hasta corregir la sarta. Ver el aviso de arriba.";
+  const noH=!(dOH(S)>0), blk=tab!=="casing"&&(str.auto<0||(noH&&tab!=="boyancia")), BLK=str.auto<0?"No se calcula hasta corregir la sarta. Ver el aviso de arriba.":"No se calcula: falta el hueco teórico (diámetro de la broca). Ingresarlo en Pozo y sarta.";
   const blkCard=(t,names)=>`<div class="card"><h2>${t}</h2><div class="tiles">${names.map((n,i)=>tile("—",n,BLK,i===0&&tab!=="volumenes")).join("")}</div></div>`;
   /* avisos de datos que vienen de otras páginas: arriba, antes de la primera tarjeta */
   const top=["volumenes","caliper","pildora","casing","boyancia"].includes(tab), gm=$("gm"); if(gm) gm.innerHTML=top?msgs(m.concat(["volumenes","caliper","pildora"].includes(tab)?pumpNote():[])):"";
@@ -4772,6 +4776,12 @@ document.addEventListener("input",e=>{ const el=e.target; if(el.id==="pslider"){
   { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B,w:ts.wet?1:0,T:Math.round(ts.total*1000)/1000,Q:ts.firma}; } } }
   /* tamaño de hueco: al anotar los strokes reales se guarda dónde estaba la broca (o el casing) y cuánto hueco abierto había */
   if(k==="cal.stk") S.cal.cfg=z0(S.cal.stk)>0?caliper(CS()).sig:null; else if(k==="run.calStk") S.run.calCfg=z0(S.run.calStk)>0?caliperCsg(CS()).sig:null;
+  /* hueco teórico y OD de la broca son el mismo dato */
+  { const b=bitOf(S), mo=/^string\.(\d+)\.(od|type)$/.exec(k);
+    if(k==="holeTeo"&&b&&z0(S.holeTeo)>0) b.od=z0(S.holeTeo);
+    else if(mo&&S.string[+mo[1]]===b){ if(mo[2]==="od"&&z0(b.od)>0) S.holeTeo=z0(b.od); else if(mo[2]==="type"&&z0(S.holeTeo)>0) b.od=z0(S.holeTeo); }
+    const put=(id,v)=>{ const e=$(id); if(e&&e!==document.activeElement&&v>0) e.value=String(v); }; const bi=b?S.string.indexOf(b):-1;
+    if(bi>=0){ put(`i-string-${bi}-od`,z0(b.od)); put("i-holeTeo",z0(S.holeTeo)); } }
   /* MW único: el campo de Pozo y sarta y el de Boyancia escriben el mismo dato */
   if(k==="mw") S.buoy.mw=S.mw; else if(k==="buoy.mw") S.mw=S.buoy.mw;
   /* hueco estimado vacío o en cero: mientras falte no se calcula con él; al volver a escribirlo se retoma */
@@ -5109,7 +5119,8 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   else if(w==="undo"&&wfUndo){ const u=wfUndo; wfUndo=null; wfApply(u); wfMsg="Se volvió a los datos de antes."; wfRe(); }
 });
 document.addEventListener("click",e=>{ if(!(e.target.closest&&e.target.closest("#ft-wf"))) return; const go=()=>{ const c=$("wf"); if(c){ c.scrollIntoView({block:"start"}); const b=c.querySelector('[data-w="save"]'); if(b) b.focus({preventScroll:true}); } }; if((location.hash||"")==="#pozo"){ e.preventDefault(); go(); } else setTimeout(go,180); });
-document.addEventListener("change",e=>{ if(e.target&&e.target.id==="wf-in") wfRead(e.target.files&&e.target.files[0]); });
+document.addEventListener("change",e=>{ if(e.target&&e.target.id==="wf-in") wfRead(e.target.files&&e.target.files[0]);
+  if(e.target&&e.target.id==="i-holeTeo"&&!(z0(S.holeTeo)>0)){ const b=bitOf(S); if(b&&z0(b.od)>0){ S.holeTeo=z0(b.od); save(); e.target.value=String(S.holeTeo); e.target.setAttribute("aria-invalid","false"); outputs(); } } });
 
 const RT=[]; let rtJump=false, rtBusy=false;
 const rtHere=link=>({hash:location.hash||"#inicio",tab,y:Math.round(window.scrollY),inp:fxOpenKeys($("inp")),out:fxOpenKeys($("out")),link:link&&link.id?link.id:null,t:Date.now()});
