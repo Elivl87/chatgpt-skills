@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.17). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.18). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.17-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.17.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 24).
+- `pc/OceWell-1.18-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.18.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 25).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -28,3 +28,7 @@ Volúmenes tiene arriba «¿Dónde está la broca?»: la profundidad de la broca
 ## Sarta recortada al sacar (1.17)
 
 Si la broca está fuera de fondo y la sarta no cabe hasta esa profundidad, la app la recorta por arriba, como sale en un viaje: primero el drill pipe, después el HWDP, y así hacia la broca. Todos los volúmenes, strokes, boyancia y la hoja de viaje usan lo que queda en el pozo, y Volúmenes dice qué salió y qué queda. Con la broca en fondo, una sarta más larga que el pozo sigue siendo un error de datos. El detalle «Volumen interno de la sarta» muestra cada herramienta con sus profundidades (de dónde a dónde), longitud × capacidad, bbl y stk.
+
+## Auditoría y rótulos MD/TVD (1.18)
+
+Todas las profundidades dicen si son MD o TVD. Los scripts de la auditoría matemática están en `auditoria/`.
