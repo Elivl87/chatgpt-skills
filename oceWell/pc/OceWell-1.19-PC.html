@@ -2315,9 +2315,9 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       else if (pm != null) { vt = 'Sin llenar se pueden sacar hasta ' + plural(pm, 'parada', 'paradas') + (lgM ? ' (' + U(lgM, 0, 'ft') + ')' : '') + ' antes del límite.'; st = pm < nN * 1.5 ? 'warn' : 'ok'; }
       else vt = drop ? 'Sin llenar, ' + (solo ? 'cada ' + nT : 'con ' + primT) + ' el nivel baja ' + U(drop, 0, 'ft') + '.' : solo ? 'Llenar ' + U(d.porN, 1, 'bbl') + ' cada ' + nT + '.' : cap(primT) + ': llenar ' + U(d.porN, 1, 'bbl') + '.';
     } else vt = wet ? 'Con flotador la tubería no se llena sola: llenarla con ' + U(d.llenadoTubN, 1, 'bbl') + ' cada ' + nT + '.' : 'Comparar el retorno real con el de la hoja: si retorna menos, el pozo está tomando lodo.';   /* hv2: los barriles ya están en el resultado */
-    /* hoja con valores reales: la misma condición y el mismo aviso de la página (diferencia de más de 1 bbl y de más del 10 % del teórico) */
+    /* hoja con valores reales: la misma condición de la página (la diferencia acumulada pasa de la tolerancia en bbl) */
     var difC = N(d.difCon), teoC = N(d.teoCon);
-    if (difC != null && teoC != null && ab(difC) > 1 && ab(difC) > 0.1 * teoC) {
+    if (difC != null && teoC != null && ab(difC) > (P(d.tol) || 1)) {
       var less = difC < 0, dv = fmt(ab(difC), 1) + ' bbl ' + (less ? 'menos' : 'más') + ' que el teórico acumulado (' + fmt(teoC, 1) + ' bbl). ', influjo = 'Puede estar entrando fluido al pozo: parar y observar el pozo.', perdida = 'Puede haber pérdida de lodo.';
       vt = out ? 'El pozo ha tomado ' + dv + (less ? influjo : perdida) : 'Ha retornado ' + dv + (less ? perdida : influjo); st = 'warn';
     }
@@ -2855,7 +2855,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       (ts.filas || []).forEach(function (r, i) { if (r && r.real != null) last = i; });
       if (last >= 0 && !ts.desfase) { var r = ts.filas[last]; fila = { paradas: mn(r.paradas, r.parcial ? ts.paradas + 1 : r.paradas), broca: r.broca, teoAc: ts.teoCon, realAc: ts.realCon, difAc: r.difAc }; }
       return { ok: ts.ok, out: ts.out, wet: ts.wet, L: ts.L, n: ts.n, B: ts.B, porParada: ts.porParada, porN: ts.porN, stkN: ts.stkN, largoN: ts.largoN, total: ts.total, stkTotal: ts.stkTotal, paradas: ts.paradas, resto: ts.resto,
-        llenadoTubN: ts.llenadoTubN, llenadoTubTotal: ts.llenadoTubTotal, soloPrimera: ts.soloPrimera, porNTuberia: ts.porNTuberia, tuberia: ts.first ? ts.first.herramienta : '', difCon: ts.difCon, teoCon: ts.teoCon, caidaN: lv.caidaN, psiN: lv.psiN, paradasMax: lv.paradasMax, largoMax: lv.largoMax, todo: lv.todo,
+        llenadoTubN: ts.llenadoTubN, llenadoTubTotal: ts.llenadoTubTotal, soloPrimera: ts.soloPrimera, porNTuberia: ts.porNTuberia, tuberia: ts.first ? ts.first.herramienta : '', difCon: ts.difCon, teoCon: ts.teoCon, tol: q(t.tol), caidaN: lv.priCaida, psiN: lv.priPsi, paradasMax: lv.paradasMax, largoMax: lv.largoMax, todo: lv.todo,
         psiPermitida: q(t.psi), mw: q(S && S.mw), nombreCasing: tl ? tl.nombreCasing : '', fila: fila, slug: sl || null };
     },
     /* ck = cuttings(C) */
@@ -3060,7 +3060,7 @@ const DEF = {
   pump2:{cat:"gd-pz9",type:"triplex",liner:6,stroke:9,rod:2,eff:95,manual:false,bbl:0.0748,on:true,spm:null,pmax:3592,hhp:null,hp:1000,spmr:130,effm:90},
   pump3:{cat:"gd-pz9",type:"triplex",liner:6,stroke:9,rod:2,eff:95,manual:false,bbl:0.0748,on:true,spm:null,pmax:3592,hhp:null,hp:1000,spmr:130,effm:90},
   conv:{gpm:null},
-  trip:{dir:"out",stand:93,n:5,wet:false,psi:75,slugBy:"mw",slugLen:200,slugMW:11.4,slugVol:20,fill:[],fillIn:[],cfg:null,cfgIn:null},
+  trip:{dir:"out",stand:93,n:5,wet:false,psi:75,tol:1,slugBy:"mw",slugLen:200,slugMW:11.4,slugVol:20,fill:[],fillIn:[],cfg:null,cfgIn:null},
   cut:{len:null,rop:60,por:null,tr:1,sg:2.6},
   lodo:{op:"den",tanks:null,vol:null,obj:null,mat:"bar",sg:null,saco:null,est:40,fin:false,dilFin:false,dilObj:9.0,dilMW:8.33,mix:{by:"fin",v1:null,mw1:null,v2:100,mw2:12,obj:10,vf:300}},
   maasp:{by:"emw",emw:null,ptest:null,mwtest:null,tvd:null},
@@ -3087,7 +3087,7 @@ function migrate(s,r){
   s.lodo.est=pick(o(r.lodo)?num(r.lodo.est):40,[20,40,50],40);
   s.lodo.mix=Object.assign({},DEF.lodo.mix,o(r.lodo)&&o(r.lodo.mix)?r.lodo.mix:{});
   s.npumps=pick(r.npumps,[1,2,3],1); s.flowBy=r.flowBy==="spm"?"spm":"gpm"; s.spp=n(r.spp)?num(r.spp):null;
-  const fl=k=>o(r.trip)&&Array.isArray(r.trip[k])?r.trip[k].slice(0,60).map(v=>n(v)?num(v):null):[], cf=k=>o(r.trip)&&o(r.trip[k])&&n(r.trip[k].L)&&n(r.trip[k].n)&&n(r.trip[k].B)?{L:num(r.trip[k].L),n:num(r.trip[k].n),B:num(r.trip[k].B)}:null;
+  const fl=k=>o(r.trip)&&Array.isArray(r.trip[k])?r.trip[k].slice(0,60).map(v=>n(v)?num(v):null):[], cf=k=>o(r.trip)&&o(r.trip[k])&&n(r.trip[k].L)&&n(r.trip[k].n)&&n(r.trip[k].B)?Object.assign({L:num(r.trip[k].L),n:num(r.trip[k].n),B:num(r.trip[k].B)},n(r.trip[k].w)?{w:num(r.trip[k].w)?1:0}:{},n(r.trip[k].T)?{T:num(r.trip[k].T)}:{}):null;
   s.trip.fill=fl("fill"); s.trip.fillIn=fl("fillIn"); s.trip.cfg=cf("cfg"); s.trip.cfgIn=cf("cfgIn");
   s.lodo.fin=!!s.lodo.fin; s.lodo.dilFin=o(r.lodo)&&("dilFin" in r.lodo)?!!r.lodo.dilFin:s.lodo.fin;      /* antes había una sola casilla para densificar y diluir */
   s.trip.dir=pick(s.trip.dir,["out","in"],"out"); s.trip.wet=!!s.trip.wet; s.trip.slugBy=pick(s.trip.slugBy,["mw","vol"],"mw");
@@ -3313,7 +3313,9 @@ function tripSheet(s){
   const total=vol(0,B), paradas=L>0?Math.floor(B/L+1e-9):0, resto=L>0?Math.max(0,B-paradas*L):0;
   /* los valores reales se guardan por sentido del viaje (fill sacando, fillIn metiendo), con los datos con que se anotaron (cfg): si ya no coinciden, no se calculan diferencias */
   const fk=out?"fill":"fillIn", ck=out?"cfg":"cfgIn", fills=Array.isArray(t[fk])?t[fk]:[], cf=t[ck], hayReal=fills.some(v=>v!=null&&isFinite(num(v)));
-  const desfase=hayReal&&cf&&typeof cf==="object"&&(Math.abs(z0(cf.L)-L)>1e-6||z0(cf.n)!==n||Math.abs(z0(cf.B)-B)>0.5) ? {L:z0(cf.L),n:z0(cf.n),B:z0(cf.B)} : null;
+  const total0=porPie.reduce((v,x)=>v+x.d*x.c.len,0), cw=cf&&cf.w!=null?!!cf.w:null, cT=cf&&cf.T!=null&&isFinite(num(cf.T))?num(cf.T):null;
+  /* también si cambió seca/llena (o abierta/flotador) o el teórico total (sarta, pesos por pie): los reales no se comparan contra otro teórico */
+  const desfase=hayReal&&cf&&typeof cf==="object"&&(Math.abs(z0(cf.L)-L)>1e-6||z0(cf.n)!==n||Math.abs(z0(cf.B)-B)>0.5||(cw!=null&&cw!==wet)||(cT!=null&&cw===wet&&Math.abs(cT-total0)>0.05)) ? {L:z0(cf.L),n:z0(cf.n),B:z0(cf.B),w:cw,T:cT} : null;
   const filas=[]; let recortado=false, nf=0;
   if(ok){ const step=n*L; nf=Math.max(1,Math.ceil(B/step-1e-9)); recortado=nf>60; let ac=0, dAc=0, hay=false;
     for(let k=0;k<Math.min(nf,60);k++){ const x0=k*step, x1=Math.min(B,(k+1)*step), a=out?x0:B-x1, b=out?x1:B-x0, teo=vol(a,b); ac+=teo;
@@ -3340,14 +3342,29 @@ function pullMax(tramos,cc,hMax){ let h=0, x=0; const partes=[]; for(const g of 
     if(per>0&&h+per*g.len>=hMax){ const l=(hMax-h)/per; if(l>1e-9) partes.push({herramienta:g.herramienta,largo:l}); return {largo:x+l,todo:false,partes}; }
     h+=per*g.len; x+=g.len; partes.push({herramienta:g.herramienta,largo:g.len}); }
   return {largo:x,todo:true,partes}; }
+/* caída de nivel al sacar sin llenar. Al sacar, la sarta sube: el volumen que salió (x0 a x1 ft desde superficie) se reparte
+   en lo que queda arriba, la herramienta siguiente (casing − su desplazamiento). Si ya no queda tubería: ÷ capacidad del casing */
+function dropSolve(tr,cc,x0,x1){ let V=0; tr.forEach(g=>{ V+=g.d*Math.max(0,Math.min(x1,g.bot)-Math.max(x0,g.top)); }); const V0=V; if(V<=1e-12) return {h:0,V:0,dTop:null,top:null};
+  let h=0, first=null; for(const g of tr){ if(g.bot<=x1+1e-9) continue; if(!first) first=g; const l=g.bot-Math.max(g.top,x1), a=cc-g.d; if(!(a>1e-12)) return null; if(V<=a*l) return {h:h+V/a,V:V0,dTop:first.d,top:first.herramienta}; V-=a*l; h+=l; }
+  return cc>0?{h:h+V/cc,V:V0,dTop:first?first.d:0,top:first?first.herramienta:null}:null; }
+const tripTol = t => z0(t&&t.tol)>0 ? z0(t.tol) : 1;   /* bbl: diferencia real − teórico que dispara el aviso, sin porcentaje */
 function tripLevel(s){
-  const ts=tripSheet(s), top=ts.porPie[0]||null, h=holeAt(s,0,dOH(s)), cc=h.d*h.d/K, mw=z0(s.mw), L=ts.L, n=ts.n, psi=z0(s.trip.psi);
-  const cs=h.cased?s.casings.filter(c=>z0(c.id)===h.d&&z0(c.top)<=0)[0]:null;
-  const mk=key=>{ const d=top?top[key]:0, tr=ts.porPie.map(x=>({d:x[key],len:x.c.len,herramienta:x.herramienta})), cp=top&&L>0?levelDrop(L,d,cc):null;
-    const largoN=L>0&&n>=1?Math.min(ts.B,n*L):null, todoN=largoN!=null&&largoN>=ts.B-1e-6, volN=tr.reduce((v,g)=>v+g.d*g.len,0);
-    /* si las paradas abarcan toda la sarta ya no queda tubería en el pozo: volumen retirado ÷ capacidad del casing */
-    const cn=!top||largoN==null?null:todoN?levelDropOut(1,volN,cc):pullDrop(tr,cc,largoN), pm=top&&psi>0&&mw>0?pullMax(tr,cc,psi/(0.052*mw)):null;
-    return {d,caidaPorParada:cp,caidaN:cn,largoN,todoN,volN,psiN:cn==null||!(mw>0)?null:0.052*mw*cn,largoMax:pm?pm.largo:null,todo:pm?pm.todo:null,partes:pm?pm.partes:[],paradasMax:pm==null||!(L>0)?null:Math.floor(pm.largo/L+1e-9)}; };
+  const ts=tripSheet(s), top=ts.porPie[0]||null, h=holeAt(s,0,dOH(s)), cc=h.d*h.d/K, mw=z0(s.mw), L=ts.L, n=ts.n, psi=z0(s.trip.psi), B=ts.B;
+  const cs=h.cased?s.casings.filter(c=>z0(c.id)===h.d&&z0(c.top)<=0)[0]:null, P=x=>x==null||!(mw>0)?null:0.052*mw*x;
+  const mk=key=>{ const d=top?top[key]:0, tr=ts.porPie.map(x=>({d:x[key],top:x.c.top,bot:x.c.bot,len:x.c.len,herramienta:x.herramienta})), cp=top&&L>0?levelDrop(L,d,cc):null;
+    const step=L>0&&n>=1?n*L:null, largoN=step?Math.min(B,step):null, volN=tr.reduce((v,g)=>v+g.d*g.len,0), filas=[];
+    /* un renglón por cada vez que se llena, como en la tabla de llenado */
+    if(top&&step&&B>0) for(let k=0,x0=0;x0<B-1e-9&&k<2000;k++,x0+=step){ const x1=Math.min(B,x0+step), r=dropSolve(tr,cc,x0,x1);   /* todos los renglones, aunque la tabla muestre 60 */
+      filas.push({k,x0,x1,caida:r?r.h:null,psi:r?P(r.h):null,V:r?r.V:null,dTop:r?r.dTop:null,arriba:r?r.top:null,sale:tr.filter(g=>Math.min(x1,g.bot)-Math.max(x0,g.top)>1e-9).map(g=>g.herramienta)}); }
+    const bad=filas.some(r=>r.caida==null), peor=bad?null:filas.reduce((m,r)=>m==null||r.caida>m.caida+1e-9?r:m,null), pri=filas[0]||null;
+    /* cuántas paradas se pueden sacar sin llenar: desde cada parada del viaje hasta pasar el límite; vale el punto más exigente */
+    let pm=null, donde=null, todo=null; const hM=top&&psi>0&&mw>0?psi/(0.052*mw):null;
+    if(hM&&L>0&&B>0&&!bad){ todo=true; for(let x=0;x<B-1e-9;x+=L){ let k=0, fin=false; for(;;){ const x1=Math.min(B,x+(k+1)*L), r=dropSolve(tr,cc,x,x1); if(!r||r.h>hM+1e-9) break; k++; if(x1>=B-1e-9){ fin=true; break; } }
+      if(!fin){ todo=false; if(pm==null||k<pm){ pm=k; donde=x; } } } }
+    const enDonde=donde==null?null:(tr.find(g=>donde>=g.top-1e-9&&donde<g.bot-1e-9)||{}).herramienta||null;
+    const partes=donde==null?[]:tr.map(g=>({herramienta:g.herramienta,largo:Math.max(0,Math.min(donde+pm*L,g.bot)-Math.max(donde,g.top))})).filter(p=>p.largo>1e-9);
+    return {d,caidaPorParada:cp,filas,peor,pri,caidaN:peor?peor.caida:null,psiN:peor?peor.psi:null,priCaida:pri&&!bad?pri.caida:null,priPsi:pri&&!bad?pri.psi:null,largoN,volN,
+      largoMax:todo?B:pm==null?null:pm*L,todo:hM&&!bad?todo:null,partes,donde,enDonde,paradasMax:todo?ts.paradas:pm}; };
   const lastT=ts.porPie.filter(x=>x.c.type!=="bit"&&x.c.type!=="tricone").slice(-1)[0]||null, hu=lastT?levelDropOut(lastT.c.len,lastT.acero,cc):null;
   return {idCasing:h.d,cased:h.cased,nombreCasing:cs?cs.name:(h.cased?"casing":"hueco abierto"),capCasing:cc,top,seca:mk("acero"),llena:mk("cerrado"),
     ultimo:lastT?{herramienta:lastT.herramienta,largo:lastT.c.len,caida:hu,psi:hu==null||!(mw>0)?null:0.052*mw*hu}:null};
@@ -3602,7 +3619,7 @@ const FXG=[
   {id:"f-cor-mw",n:"Peso del lodo con cortes",f:["Peso (ppg) = <var>MW</var> × (1 − <var>C</var>) + 8.33 × <var>SG</var> × <var>C</var>"],p:"Peso promedio del lodo cargado en el anular.",v:[["C","concentración en fracción"]],k:"8.33 ppg = agua."}]},
  {k:"g-viaje",n:"Hoja de viaje",c:"Hoja de viaje",pg:"viaje",d:"Llenado al sacar, retorno al meter, nivel sin llenar y píldora pesada.",e:[
   {id:"f-parada",n:"Llenado o retorno por parada",f:["Por parada (bbl) = <var>D</var> × <var>Longitud de la parada</var>"],p:"Lodo para reponer (o que retorna) por cada parada. La tabla lo suma herramienta por herramienta, en el orden en que salen o entran.",v:[["D","acero si sale seca o entra abierta; punta cerrada si sale mojada o entra con flotador (bbl/ft)"]]},
-  {id:"f-viaje-dif",n:"Diferencia contra el teórico",f:["Diferencia acumulada (bbl) = Σ <var>real</var> − Σ <var>teórico</var>"],p:"Lleva la cuenta de lo que realmente tomó o devolvió el pozo.",k:"Se marca si pasa de 1 bbl y de 10 % del teórico de los renglones anotados."},
+  {id:"f-viaje-dif",n:"Diferencia contra el teórico",f:["Diferencia acumulada (bbl) = Σ <var>real</var> − Σ <var>teórico</var>"],p:"Lleva la cuenta de lo que realmente tomó o devolvió el pozo.",k:"Se marca si la diferencia acumulada, o la de un renglón, pasa de la tolerancia (1 bbl si no se cambia). Sin porcentaje: 8 bbl de diferencia son 8 bbl aunque el teórico sea grande."},
   {id:"f-caida",n:"Caída de nivel sin llenar",f:["Caída (ft) = <var>Longitud sacada</var> × <var>D</var> ÷ (<var>Cap. casing</var> − <var>D</var>)","Sin tubería en el pozo: Caída = <var>Volumen sacado</var> ÷ <var>Cap. casing</var>"],p:"Cuánto baja el nivel al sacar tubería sin llenar el pozo.",v:[["Cap. casing","ID² ÷ 1029.4 del casing en superficie (bbl/ft)"],["D","acero (seca) o punta cerrada (mojada) (bbl/ft)"]],k:"Se suma herramienta por herramienta. El nivel se toma como profundidad vertical."},
   {id:"f-viaje-psi",n:"Pérdida de hidrostática",f:["Pérdida (psi) = <var>Caída</var> (ft) × 0.052 × <var>MW</var> (ppg)"],p:"Presión que se pierde por la caída de nivel."},
   {id:"f-viaje-max",n:"Paradas antes de perder la hidrostática permitida",f:["Longitud máx. (ft) = <var>ΔP</var> × (<var>Cap. casing</var> − <var>D</var>) ÷ (0.052 × <var>MW</var> × <var>D</var>)","Paradas = <var>Longitud máx.</var> ÷ <var>Longitud de la parada</var>"],p:"Cuánto se puede sacar sin llenar. Las paradas se redondean hacia abajo.",v:[["ΔP","pérdida de hidrostática permitida (psi)"]],k:"Herramienta por herramienta, en el orden en que salen."},
@@ -4138,11 +4155,17 @@ function outViaje(X){
   else if(Math.abs(ts.nRaw-n)>1e-9) mm.push(["info",`“${nCada}” se toma en paradas enteras: ${nParadas(n)}.`]);
   if(out&&!(psi>0)) mm.push(["bad","la pérdida de hidrostática permitida debe ser mayor que cero."]);
   if(ts.recortado) mm.push(["warn",`la hoja tiene más de 60 renglones. Aumentar “${nCada}” para ver todo el viaje.`]);
-  if(ts.desfase){ const d=ts.desfase; mm.push(["warn",`los ${ll}s reales se anotaron ${cadaN(d.n)} de ${f(d.L,0)} ft, con la broca a ${f(d.B,0)} ft. Con los datos de ahora no se calculan diferencias. Volver a esos datos o usar “Borrar los ${ll}s reales”.`]); }
-  if(ts.difCon!=null&&Math.abs(ts.difCon)>1&&Math.abs(ts.difCon)>0.1*ts.teoCon){ const less=ts.difCon<0, v=f(Math.abs(ts.difCon),1);
+  if(ts.desfase){ const d=ts.desfase, ws=w=>out?(w?"mojada":"seca"):(w?"con flotador":"abierta"), dif=[];
+    if(Math.abs(d.L-L)>1e-6||d.n!==n) dif.push(`${cadaN(d.n)} de ${f(d.L,0)} ft`); if(Math.abs(d.B-ts.B)>0.5) dif.push(`con la broca a ${f(d.B,0)} ft`);
+    if(d.w!=null&&d.w!==wet) dif.push(`con la tubería ${ws(d.w)} (ahora ${ws(wet)})`); else if(d.T!=null&&Math.abs(d.T-ts.total)>0.05) dif.push(`con otra sarta o pesos por pie (teórico total ${U(d.T,1,"bbl")}; ahora ${U(ts.total,1,"bbl")})`);
+    mm.push(["warn",`los ${ll}s reales se anotaron ${dif.join(", ")||"con otros datos"}. Con los datos de ahora no se calculan diferencias: el teórico cambió y saldrían diferencias que no existen. Volver a esos datos o usar “Borrar los ${ll}s reales”.`]); }
+  const tolB=tripTol(t), rowBad=ts.filas.filter(r=>r.dif!=null&&Math.abs(r.dif)>tolB);
+  if(ts.difCon!=null&&Math.abs(ts.difCon)>tolB){ const less=ts.difCon<0, v=f(Math.abs(ts.difCon),1);
     if(out) mm.push(["warn",less?`el pozo ha tomado ${v} bbl menos que el teórico acumulado (${f(ts.teoCon,1)} bbl). Puede estar entrando fluido al pozo: parar y observar el pozo.`:`el pozo ha tomado ${v} bbl más que el teórico acumulado (${f(ts.teoCon,1)} bbl). Puede haber pérdida de lodo.`]);
     else mm.push(["warn",less?`ha retornado ${v} bbl menos que el teórico acumulado (${f(ts.teoCon,1)} bbl). Puede haber pérdida de lodo.`:`ha retornado ${v} bbl más que el teórico acumulado (${f(ts.teoCon,1)} bbl). Puede estar entrando fluido al pozo: parar y observar el pozo.`]); }
-  if(!X.blk&&out&&psi>0&&cur.psiN!=null&&cur.psiN>psi) mm.push(["warn",`sacar ${nPar} sin llenar quita ${f(cur.psiN,0)} psi, más que los ${f(psi,0)} psi permitidos. ${cur.paradasMax>=1?`Llenar cada ${f(cur.paradasMax,0)} ${plural(cur.paradasMax,"parada","paradas")} o menos.`:"Llenar el pozo de forma continua."}`]);
+  else if(rowBad.length){ const r=rowBad[rowBad.length-1], less=r.dif<0, v=f(Math.abs(r.dif),1), np=`el renglón de ${f(r.paradas,0)} paradas`;
+    mm.push(["warn",out?(less?`en ${np} el pozo tomó ${v} bbl menos que el teórico. Puede estar entrando fluido al pozo: parar y observar el pozo.`:`en ${np} el pozo tomó ${v} bbl más que el teórico. Puede haber pérdida de lodo.`):(less?`en ${np} retornó ${v} bbl menos que el teórico. Puede haber pérdida de lodo.`:`en ${np} retornó ${v} bbl más que el teórico. Puede estar entrando fluido al pozo: parar y observar el pozo.`)]); }
+  if(!X.blk&&out&&psi>0&&cur.psiN!=null&&cur.psiN>psi){ const pr=cur.peor, qn=pr?pr.sale.map(x=>esc(lcn(x))).join(" + "):""; mm.push(["warn",`sacar ${nPar} sin llenar${pr&&cur.filas.length>1?` cuando salen ${qn}`:""} quita ${f(cur.psiN,0)} psi, más que los ${f(psi,0)} psi permitidos. ${cur.paradasMax>=1?`Llenar cada ${f(cur.paradasMax,0)} ${plural(cur.paradasMax,"parada","paradas")} o menos.`:"Llenar el pozo de forma continua."}`]); }
   if(ts.sobran&&!ts.desfase) mm.push(["info",`hay ${ll}s reales anotados en renglones que ya no existen. Revisar la tabla o usar “Borrar los ${ll}s reales”.`]);
   if(!(mw>0)) mm.push(["bad",MWMISS]); mm.push(...mwWarn());
   mm.push(...ppfNotes());
@@ -4160,7 +4183,9 @@ function outViaje(X){
   const porH=(out?ts.porPie:ts.porPie.slice().reverse()).filter(x=>x.c.len>0.5).map(x=>{ const full=okT&&x.c.len>=n*L-1e-6, v=full?x[kD]*n*L:x[kD]*x.c.len, pp=L>0?x[kD]*L:null;
     return `<li><span class="vh-n">${esc(x.herramienta)}</span><span class="vh-v">${okT?nw(U(v,1,"bbl")+stkT(v)):"—"}</span><small>${okT?(full?`${cada}${pp!=null?` · ${U(pp,2,"bbl")} por parada`:""}`:`toda la herramienta, ${U(x.c.len,0,"ft")}${pp!=null&&x.c.len>=L?` · ${U(pp,2,"bbl")} por parada`:""}`):""}</small></li>`; }).join("");
   const q1=tile(okT?U(ts.porN,1,"bbl"):"—",out?`¿Cuánto llenar? ${cada[0].toUpperCase()+cada.slice(1)}`:`¿Cuánto retorna? ${cada[0].toUpperCase()+cada.slice(1)}`,okT?`${ts.soloPrimera?`Mientras ${out?"sale":"entra"} ${nm}${c0&&ts.stkN!=null?` (${U(ts.stkN,0,"stk")})`:""}`:`Las primeras ${nParadas(n)}: ${prim}`}. Cambia según la herramienta ${out?"que sale":"que entra"}:`:FT,true);
-  const sinLl=out?tile(cur.psiN==null?"—":nw("−"+U(cur.psiN,0,"psi")),`¿Y si no se llena? Cada ${nParadas(n)}`,cur.psiN==null?(mw>0?FT:NM0):`Se pierde esa hidrostática porque el nivel baja ${U(cur.caidaN,0,"ft")}. ${cur.paradasMax==null?"":cur.todo?`Se puede sacar toda la sarta sin llegar al límite de ${U(psi,0,"psi")}.`:`Se pueden sacar hasta ${f(cur.paradasMax,0)} ${plural(cur.paradasMax,"parada","paradas")} sin llenar antes de llegar al límite de ${U(psi,0,"psi")}.`}`,false,vch):"";
+  const pr=cur.peor, p1=cur.pri, varia=pr&&p1&&cur.filas.length>1&&pr.k!==p1.k&&pr.caida-p1.caida>0.5, qn=x=>x.sale.map(y=>esc(y)).join(" + ");
+  const lim=cur.paradasMax==null?"":cur.todo?` Se puede sacar toda la sarta sin llegar al límite de ${U(psi,0,"psi")}.`:` Sin llenar se pueden sacar hasta ${f(cur.paradasMax,0)} ${plural(cur.paradasMax,"parada","paradas")} antes del límite de ${U(psi,0,"psi")}${cur.enDonde&&cur.filas.length>1?` (lo más exigente: empezando con ${esc(cur.enDonde)} arriba)`:""}.`;
+  const sinLl=out?tile(cur.psiN==null?"—":nw("−"+U(cur.psiN,0,"psi")),varia?`¿Y si no se llena? Lo peor, cada ${nParadas(n)}`:`¿Y si no se llena? Cada ${nParadas(n)}`,cur.psiN==null?(mw>0?FT:NM0):varia?`Al sacar ${qn(pr)} el nivel baja ${U(pr.caida,0,"ft")}${pr.arriba?`: sale más acero y arriba queda ${esc(pr.arriba)}, que ocupa más espacio en el casing`:": sale más acero y ya no queda tubería en el pozo"}. Con ${qn(p1)} baja ${U(p1.caida,0,"ft")} (−${U(p1.psi,0,"psi")}).${lim}`:`Se pierde esa hidrostática porque el nivel baja ${U(cur.caidaN,0,"ft")}.${lim}`,false,vch):"";
   const tot=tile(U(ts.total,1,"bbl")+(c0&&ts.stkTotal!=null?` <span class="un">· ${f(ts.stkTotal,0)} stk</span>`:""),`${Ll} de todo el viaje`,`${out?`De ${U(ts.B,0,"ft")} a superficie`:`De superficie a ${U(ts.B,0,"ft")}`}${L>0?`: ${f(ts.paradas,0)} ${plural(ts.paradas,"parada","paradas")} de ${U(L,0,"ft")}${ts.resto>0.5?` y ${U(ts.resto,0,"ft")} más`:""}`:""}.`);
   let h=msgs(mm)+`<div class="card stt"><h2>Resultado</h2><div class="tiles hv-t">
     <div class="hv-q1">${q1}<ul class="hv-l">${porH}</ul></div>
@@ -4176,11 +4201,11 @@ function outViaje(X){
   const H5=`${Ll} real (bbl)`, sgn=sg1, enSup=r=>out&&r.broca<0.5;
   const BH=[["Paradas","Paradas"],["Broca a, MD (ft)","Profundidad de la broca, MD (ft)"],["Teórico (bbl)",`${Ll} teórico (bbl)`],["Acum.","Teórico acumulado (bbl)"],["Real (bbl)",H5],["Dif. (bbl)","Diferencia acumulada (bbl)"]];
   let tcA=0, gPrev=null;
-  const tRows=okT?ts.filas.map(r=>{ if(r.dif!=null) tcA+=r.teo; const fl=r.dif!=null&&r.difAc!=null&&Math.abs(r.difAc)>1&&Math.abs(r.difAc)>0.1*tcA;
+  const tRows=okT?ts.filas.map(r=>{ if(r.dif!=null) tcA+=r.teo; const fl=r.dif!=null&&((r.difAc!=null&&Math.abs(r.difAc)>tolB)||Math.abs(r.dif)>tolB);
     const g=r.sale.map(esc).join(" + "), gh=g!==gPrev?`<tr class="tb-g"><th colspan="6" scope="colgroup">${out?"Sale":"Entra"}: ${g}</th></tr>`:""; gPrev=g;
     const par=r.parcial?`${f(r.parN,0)}${r.parFt>0.5?`<small>y ${f(r.parFt,0)} ft</small>`:""}`:f(r.paradas,0);
     return `${gh}<tr${fl?' class="fl"':""}><td>${par}</td><td>${enSup(r)?'<span aria-hidden="true">sup.</span><span class="vh">superficie</span>':f(r.broca,0)}</td><td>${f(r.teo,2)}</td><td>${f(r.teoAc,1)}</td><td class="tb-in"><input class="n" type="text" inputmode="decimal" data-opt="1" id="i-trip-${ts.fk}-${r.k}" data-k="trip.${ts.fk}.${r.k}" value="${r.real==null?"":esc(fills[r.k])}"${r.real!=null&&r.real<0?' aria-invalid="true"':""} aria-label="${H5} ${r.parcial?`${r.parN===1?"a 1 parada":`a las ${f(r.parN,0)} paradas`}${r.parFt>0.5?` y ${f(r.parFt,0)} ft`:""}`:r.paradas===1?"a 1 parada":`a las ${f(r.paradas,0)} paradas`}"></td><td class="tb-d">${r.difAc==null?"—":`<span class="dfa${fl?" fl":""}">${sgn(r.difAc)}${fl?'<span class="vh"> (revisar)</span>':""}</span>`}${r.dif!=null?`<small>renglón ${sgn(r.dif)}</small>`:""}</td></tr>`; }).join(""):"";
-  h+=`<div class="card"><h2>Tabla de ${ll}</h2><p class="sub">Un renglón ${cada}. Anotar el ${ll} real; la diferencia se calcula sola.</p>
+  h+=`<div class="card"><h2>Tabla de ${ll}</h2><p class="sub">Un renglón ${cada}. Anotar el ${ll} real; la diferencia se calcula sola.</p><div class="fields one">${fld("Avisar si la diferencia pasa de","trip.tol","bbl",`Diferencia entre el ${ll} real y el teórico, acumulada o en un solo renglón. Usual: 1 bbl.`)}</div>
     ${okT?`<div class="scroll tbw"><table class="tboard"><thead><tr>${BH.map(([a,b])=>`<th scope="col"><span aria-hidden="true">${a}</span><span class="vh">${b}</span></th>`).join("")}</tr></thead><tbody>
     ${tRows}
     </tbody></table></div>
@@ -4210,12 +4235,12 @@ function outViaje(X){
   h+=`<div class="card"><h2>Detalle</h2>${det("Desplazamiento de cada herramienta",`<div class="scroll"><table class="stk"><thead><tr><th>Herramienta</th>${D.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>
     ${(out?ts.porPie:ts.porPie.slice().reverse()).map(x=>`<tr><td><span class="sw" style="background:var(--t-${x.c.type})"></span>${esc(x.herramienta)}</td><td data-l="${D[0]}">${f(x.ppf,2)} <span class="tg">${x.ficha?"de ficha":"calculado"}</span></td><td data-l="${D[1]}">${f(x.acero,5)}</td><td data-l="${D[2]}">${f(x.cap,5)}</td><td data-l="${D[3]}">${f(x.cerrado,5)}</td><td data-l="${D[4]}">${par(x,"acero")}</td><td data-l="${D[5]}">${par(x,"cerrado")}</td><td data-l="${D[6]}">${f(x.c.len,2)}</td></tr>`).join("")}</tbody></table></div><p class="note">Acero = desplazamiento del acero. Punta cerrada = acero + capacidad interna. ${out?"En el orden en que salen: primero la tubería que está en superficie.":"En el orden en que entran: primero la broca."} “Por parada” queda en “—” si la herramienta mide menos que una parada.</p>`,X.desk)}
     ${out?det("Seca y mojada, lado a lado",`<div class="scroll"><table class="stk sl"><thead><tr><th>Concepto</th><th>Seca</th><th>Mojada</th></tr></thead><tbody>
-    ${row2(`${Ll} por ${np} (bbl)`,(m,k)=>okT?f(volK(k),1):"—")}${row2(`Caída de nivel por ${np} sin llenar (ft)`,m=>f(m.caidaN,0))}${row2(`Pérdida de hidrostática por ${np} (psi)`,m=>f(m.psiN,0))}${row2(`Longitud antes de perder ${f(psi,0)} psi (ft)`,m=>f(m.largoMax,0))}${row2(`Paradas antes de perder ${f(psi,0)} psi`,m=>f(m.paradasMax,0))}</tbody></table></div>
+    ${row2(`${Ll} por ${np} (bbl)`,(m,k)=>okT?f(volK(k),1):"—")}${row2(`Caída de nivel por ${np} sin llenar, lo peor del viaje (ft)`,m=>f(m.caidaN,0))}${row2(`Pérdida de hidrostática por ${np}, lo peor (psi)`,m=>f(m.psiN,0))}${row2(`Longitud antes de perder ${f(psi,0)} psi (ft)`,m=>f(m.largoMax,0))}${row2(`Paradas antes de perder ${f(psi,0)} psi, en lo más exigente`,m=>f(m.paradasMax,0))}</tbody></table></div>
     ${tl.ultimo&&tl.ultimo.caida!=null?`<p class="note">Al sacar ${esc(tl.ultimo.herramienta)} (${U(tl.ultimo.largo,0,"ft")}) sin llenar, ya sin más tubería en el pozo, el nivel baja ${U(tl.ultimo.caida,1,"ft")}${tl.ultimo.psi!=null?` y se pierden ${U(tl.ultimo.psi,1,"psi")}`:""}.</p>`:""}`):""}
     ${how([["Desplazamiento del acero (bbl/ft) = peso por pie (lb/ft) ÷ 2747, cuando hay peso de ficha. Sin peso de ficha = (OD² − ID²) ÷ 1029.4",`${nm}: ${fs.ficha?`${f(fs.ppf,2)} ÷ 2747`:`(${f(fs.c.od,3)}² − ${f(fs.c.id,3)}²) ÷ 1029.4`} = ${U(fs.acero,5,"bbl/ft")}`],
       ["Desplazamiento con punta cerrada (bbl/ft) = desplazamiento del acero + capacidad interna",`= ${f(fs.acero,5)} + ${f(fs.cap,5)} = ${U(fs.cerrado,5,"bbl/ft")}`],
       [`${Ll} por parada = desplazamiento por pie × longitud de la parada`,`= ${f(fs.d,5)} × ${f(L,0)} = ${U(ts.porParada,2,"bbl")}`]
-      ].concat(out?[["Caída de nivel = volumen que sale ÷ capacidad que queda (casing menos el acero de la tubería; si sale mojada, solo el anular). Se suma herramienta por herramienta, en el orden en que salen. Si sale toda la sarta: volumen total ÷ capacidad del casing",cur.todoN?`toda la sarta ${wet?"mojada":"seca"}: ${f(cur.volN,2)} ÷ ${f(tl.capCasing,5)} = ${cur.caidaN==null?"—":U(cur.caidaN,1,"ft")}`:`${np} ${modoN}${ts.soloPrimera&&okT?`: ${f(fs.d*ts.largoN,2)} ÷ (${f(tl.capCasing,5)} − ${f(fs.d,5)})`:""} = ${cur.caidaN==null?"—":U(cur.caidaN,1,"ft")}`],
+      ].concat(out?[["Caída de nivel = volumen que sale ÷ (capacidad del casing − desplazamiento de lo que queda arriba). Al sacar, la sarta sube: arriba queda la herramienta siguiente, no la que salió. Si sale mojada se usa la punta cerrada. Si ya no queda tubería: volumen ÷ capacidad del casing. Se calcula para cada vez que se llena y se muestra la peor",cur.peor&&cur.peor.V!=null?`lo peor, al sacar ${cur.peor.sale.map(x=>esc(x)).join(" + ")}: ${f(cur.peor.V,3)} ÷ (${f(tl.capCasing,5)} − ${f(cur.peor.dTop||0,5)}${cur.peor.arriba?` de ${esc(cur.peor.arriba)}`:""}) = ${U(cur.caidaN,1,"ft")}`:"—"],
       ["Pérdida de hidrostática = caída de nivel × 0.052 × peso del lodo",`= ${f(cur.caidaN,1)} × 0.052 × ${f(mw,2)} = ${cur.psiN==null?"—":U(cur.psiN,1,"psi")}`],
       "Píldora pesada: su peso de más dentro de la tubería empuja el nivel hacia abajo hasta equilibrarse con el anular. Longitud de la píldora = peso del lodo × longitud seca ÷ (peso de la píldora − peso del lodo); volumen = longitud × capacidad interna.",
       "Retorno adicional = (peso de la píldora ÷ peso del lodo − 1) × volumen de la píldora.",
@@ -4691,7 +4716,7 @@ document.addEventListener("input",e=>{ const el=e.target; if(el.id==="pslider"){
   else if(el.dataset.opt&&el.value.trim()===""){ el.setAttribute("aria-invalid","false"); set(k,null); }
   else { const v=num(el.value); el.setAttribute("aria-invalid",String(!(isFinite(v)&&v>=0))); set(k,isFinite(v)?v:(el.dataset.opt?null:0)); }
   /* hoja de viaje: al anotar el primer valor real se guardan los datos con que se anotó */
-  { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B}; } } }
+  { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B,w:ts.wet?1:0,T:Math.round(ts.total*1000)/1000}; } } }
   /* MW único: el campo de Pozo y sarta y el de Boyancia escriben el mismo dato */
   if(k==="mw") S.buoy.mw=S.mw; else if(k==="buoy.mw") S.mw=S.buoy.mw;
   /* hueco estimado vacío o en cero: mientras falte no se calcula con él; al volver a escribirlo se retoma */

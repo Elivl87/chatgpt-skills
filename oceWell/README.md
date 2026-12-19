@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.18). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.19). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.18-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.18.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 25).
+- `pc/OceWell-1.19-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.19.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 26).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -32,3 +32,9 @@ Si la broca está fuera de fondo y la sarta no cabe hasta esa profundidad, la ap
 ## Auditoría y rótulos MD/TVD (1.18)
 
 Todas las profundidades dicen si son MD o TVD. Los scripts de la auditoría matemática están en `auditoria/`.
+
+## Hoja de viaje: tres correcciones (1.19)
+
+1. Caída de nivel: al sacar, la sarta sube, así que el volumen que sale se reparte en el espacio que deja la herramienta que queda arriba (casing − su desplazamiento), no la que salió. Se calcula para cada vez que se llena y se muestra la peor. Las paradas sin llenar se calculan desde cada parada del viaje y vale el punto más exigente.
+2. Integridad: los llenados reales guardan si la tubería iba seca o mojada (abierta o con flotador) y el teórico total. Si cambia, no se calculan diferencias y la app avisa por qué.
+3. Alertas: avisa si la diferencia acumulada, o la de un renglón, pasa de una tolerancia en bbl (1 bbl si no se cambia), sin porcentaje.

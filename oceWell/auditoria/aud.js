@@ -20,7 +20,7 @@ function randState(base){ const s=JSON.parse(JSON.stringify(base)); s.depth=Math
     const A=await p.evaluate(s=>{ const doh=dOH(s), str=drillString(s), r=compute(s,str,doh), c=caliper(s), sp=spot(s), ts=tripSheet(s), tl=tripLevel(s), sl=slug(s), bu=buoy(s), ct=cuttings(s), wu=weightUp(s), dl=dilute(s), ma=maasp(s);
       const oldMC=S; S=s; const mc=mudcap(); S=oldMC;
       return {auto:str.auto, cap:r.cap, vInt:r.vInt, vAnn:r.vAnn, stkBU:r.stkBU, stkBit:r.stkBit, stkTot:r.stkTot, minBU:r.minBU, line:r.line,
-        calVReal:c.vReal, calD:c.d, calLoh:c.Loh, spotTop:sp.top, tsFirst:ts.porN, tsTotal:ts.total, tsB:ts.B, tlCaida:tl.seca.caidaN, tlLlena:tl.llena.caidaN, tlPsi:tl.seca.psiN, tlCc:tl.capCasing,
+        calVReal:c.vReal, calD:c.d, calLoh:c.Loh, spotTop:sp.top, tsFirst:ts.porN, tsTotal:ts.total, tsB:ts.B, tlCaida:tl.seca.caidaN, tlPri:tl.seca.priCaida, tlLlena:tl.llena.caidaN, tlPm:tl.seca.paradasMax, tlTodo:tl.seca.todo, tlPsi:tl.seca.psiN, tlCc:tl.capCasing,
         slVol:sl.vol, slRet:sl.retorno, slPres:sl.presion, buAir:bu.air, buWet:bu.wet, buHook:bu.hook,
         ctVol:ct.vol, ctConc:ct.conc, ctLag:ct.stkLag, ctRopMax:ct.ropMax, ctMwA:ct.mwAnular, wuLb:wu.lb, wuV0:wu.v0, wuVf:wu.vf, dlLiq:dl.vLiq, dlV0:dl.v0, maM:ma.maasp, maEmw:ma.emw, maTvd:ma.tvd, mcMw:mc.mw}; },s);
     if(A.auto<0) continue; const dohI=s.useEst?s.holeEst:s.holeTeo, V=I.vols(s,dohI); if(!V) continue;
@@ -40,7 +40,15 @@ function randState(base){ const s=JSON.parse(JSON.stringify(base)); s.depth=Math
     { const st=V.st, wet=s.trip.wet, d=t=>{const stl=(t.od**2-t.id**2)/I.C; return wet?stl+t.id**2/I.C:stl;}; const tot=st.tools.reduce((a,t)=>a+d(t)*t.len,0); note('viaje total bbl',A.tsTotal,tot,s);
       const L=s.trip.stand*s.trip.n, out=s.trip.dir!=="in", a=out?0:Math.max(0,st.b-L), bb=out?Math.min(L,st.b):st.b; const first=st.tools.reduce((x,t)=>x+d(t)*Math.max(0,Math.min(bb,t.bot)-Math.max(a,t.top)),0); note('viaje primeras n paradas',A.tsFirst,first,s);
       // caída de nivel sacando seco: volumen de acero retirado / (cap casing en superficie − acero de lo que queda), tramo a tramo
-      const cc=I.holeD(s,0,dohI)**2/I.C; let h=0, rem=Math.min(L,st.b); if(Math.min(L,st.b)<st.b-1e-6){ for(const t of st.tools.slice().reverse()){ if(rem<=0) break; const l=Math.min(rem,t.len), ds=(t.od**2-t.id**2)/I.C; h+=l*ds/(cc-ds); rem-=l; } note('caída de nivel seco ft',A.tlCaida,h,s); note('psi perdidos seco',A.tlPsi,0.052*s.mw*h,s);} }
+      const cc=I.holeD(s,0,dohI)**2/I.C, ds=t=>(t.od**2-t.id**2)/I.C, tl=st.tools.filter(t=>t.len>0).slice().reverse(); // de superficie hacia abajo; t.top/t.bot = ft desde superficie
+      // modelo: V sacado entre x0 y x1; la sarta sube y arriba queda lo que sigue: se llena (cc − d) de cada pieza restante; sin tubería, cc
+      const drop=(x0,x1)=>{ let V=tl.reduce((a,t)=>a+ds(t)*Math.max(0,Math.min(x1,t.bot)-Math.max(x0,t.top)),0), h=0; for(const t of tl){ if(t.bot<=x1) continue; const l=t.bot-Math.max(t.top,x1), A=cc-ds(t); if(V<=A*l) return h+V/A; V-=A*l; h+=l; } return h+V/cc; };
+      const Ln=s.trip.stand*s.trip.n; let worst=0; for(let x=0;x<st.b-1e-9;x+=Ln) worst=Math.max(worst,drop(x,Math.min(st.b,x+Ln)));
+      const h=drop(0,Math.min(Ln,st.b)); { note('caída de nivel seco, 1er renglón ft',A.tlPri,h,s); note('caída de nivel seco, peor renglón ft',A.tlCaida,worst,s);note('psi perdidos seco (peor)',A.tlPsi,0.052*s.mw*worst,s);}
+      { const hM=s.trip.psi/(0.052*s.mw), L1=s.trip.stand; let pm=null; for(let x=0;x<st.b-1e-9;x+=L1){ let k=0, fin=false; for(;;){ const x1=Math.min(st.b,x+(k+1)*L1); if(drop(x,x1)>hM+1e-9) break; k++; if(x1>=st.b-1e-9){ fin=true; break; } } if(!fin&&(pm==null||k<pm)) pm=k; }
+        note('paradas máx. sin llenar',A.tlPm==null?-1:A.tlPm,pm==null?(A.tlTodo?A.tlPm:-2):pm,s);
+        const dw=t=>(t.od**2)/I.C; const dropW=(x0,x1)=>{ let V=tl.reduce((a,t)=>a+dw(t)*Math.max(0,Math.min(x1,t.bot)-Math.max(x0,t.top)),0), h=0; for(const t of tl){ if(t.bot<=x1) continue; const l=t.bot-Math.max(t.top,x1), A2=cc-dw(t); if(A2<=0) return null; if(V<=A2*l) return h+V/A2; V-=A2*l; h+=l; } return h+V/cc; };
+        let ww=0, okw=true; for(let x=0;x<st.b-1e-9;x+=Ln){ const v=dropW(x,Math.min(st.b,x+Ln)); if(v==null){ okw=false; break; } ww=Math.max(ww,v); } if(okw&&A.tlLlena!=null) note('caída de nivel mojada, peor ft',A.tlLlena,ww,s); } }
     // píldora pesada
     { const top=V.st.tools.filter(t=>t.len>0).slice(-1)[0], cp=top.id**2/I.C, v=s.mw*s.trip.slugLen*cp/(s.trip.slugMW-s.mw); note('píldora pesada vol',A.slVol,v,s); note('píldora pesada retorno extra',A.slRet,v*(s.trip.slugMW-s.mw)/s.mw,s); note('píldora pesada psi',A.slPres,0.052*s.mw*s.trip.slugLen,s); }
     // boyancia (sin peso de ficha: 2.67·(OD²−ID²))
