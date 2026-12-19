@@ -2,10 +2,10 @@
 
 Calculadora de perforación: volúmenes, strokes, píldora, cortes, viajes, casing, lodo, boyancia, presiones (mud cap, MAASP) y tamaño de hueco.
 
-- `index.html`: la app completa en un solo archivo (versión 1.20.1). Se abre en cualquier navegador.
+- `index.html`: la app completa en un solo archivo (versión 1.21). Se abre en cualquier navegador.
 - `android/`: el proyecto del APK (una WebView que carga `index.html` sin conexión, con sus fuentes). Se arma con `android/build.sh`.
-- `pc/OceWell-1.20.1-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
-- `apk/OceWell-1.20.1.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 28).
+- `pc/OceWell-1.21-PC.html`: la versión para computador. Es la misma app con las fuentes adentro, así funciona sin internet. Se abre con doble clic en Chrome o Edge.
+- `apk/OceWell-1.21.apk`: el APK listo para instalar (paquete `co.pozo.volumenes`, versionCode 29).
 
 La firma del APK (`firma.jks`) no se guarda aquí. Sin ella no se puede publicar una versión que se instale encima de la actual.
 
@@ -50,3 +50,19 @@ Bomba, Volúmenes, Píldora, Cortes, Bajada de casing, Lodo, Boyancia, Mud cap y
 ## Aviso de strokes más claro (1.20.1)
 
 El aviso de strokes de otra posición muestra una tabla corta (al anotarlos / ahora) en vez de un párrafo largo. «Son de ahora» y «Borrar strokes» quedan lado a lado; borrar va en rojo y pide «Sí, borrar». La ficha del hueco dice que los strokes son de otra posición.
+
+## Auditoría externa de la 1.20 (1.21)
+
+Se revisaron los 15 hallazgos (H01–H15) de una auditoría independiente y se reprodujeron en el código. Cambios:
+
+- Bombas: la tabla de otras camisas usa la presión de fábrica del catálogo y no pasa del límite del cuerpo (H01). El caudal se compara bomba por bomba y no queda «dentro del límite» si la presión ya lo pasa; el esquema revisa los spm de cada bomba (H02). 0 spm es bomba parada, caudal 0 (H03). Pasar de un modelo a «Otra» borra los límites del modelo anterior (H15). Varilla del dúplex menor que la camisa (H14).
+- Presiones: un MW vacío ya no se toma como 0 ppg en mud cap ni en prueba negativa (H04). Si el fluido final pesa más, dice que no es prueba negativa; la contrapresión del choke se aclara como estática (H05).
+- Hoja de viaje: la caída de nivel usa la capacidad del pozo a cada profundidad, también debajo de la zapata (H06). El esquema muestra lo peor, igual que la ficha, y el detalle muestra el cálculo por tramos (H07). Los llenados reales guardan una firma renglón por renglón: reordenar la sarta con el mismo total ya no deja comparar (H09).
+- Píldora pesada: volumen y retorno con la capacidad de cada tramo; avisa si llega al HWDP (H08).
+- Lodo: el volumen del sistema suma el hueco debajo de la broca cuando está levantada (H10).
+- Cortes: cortes en el anular = concentración × volumen anular, igual que la ficha (H11).
+- Velocidad anular: el resumen y el esquema marcan también los tramos cortos (la broca no cuenta) (H12).
+- Cambio de sección: deja de usar el hueco estimado de la otra sección; los strokes del calibrador guardan el hueco teórico y la sección (H13).
+- Longitud perforada o volumen/peso del lodo 1 en 0 ya no se toman como «vacío» (H14).
+
+`auditoria/aud.js` tiene la referencia nueva: caída de nivel por bisección con la capacidad a cada profundidad, píldora por tramos y volumen del sistema hasta TD.

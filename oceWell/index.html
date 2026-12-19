@@ -2175,7 +2175,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       g += axisV(axx, [[yy(0), '0'], [yy(Zs / 2), fk(Zs / 2)], [yy(Zs), fk(Zs)]], axx - 8) + T(axx - 6, yy(Zs) + 17, 'ft', 'ma', 'text-anchor="end"');
       if (drop) {
         g += L(cx - wi, yl, cx + wi, yl, K.ink, 1.8) + dimV(cx + wi - 9, y0 + 1, yl, K.ink);
-        ls.push({ y: yl, ax: cx + wi - 9, t: 'Si no se llena, el nivel baja', v: U(drop, 0, 'ft') + (psiN ? ' = −' + U(psiN, 0, 'psi') : ''), s: [psiN ? '' : 'falta el peso del lodo para los psi', d.nombreCasing ? 'dentro de ' + clean(d.nombreCasing, 34) : ''], keep: 0 });
+        ls.push({ y: yl, ax: cx + wi - 9, t: 'Lo peor sin llenar: el nivel baja', v: U(drop, 0, 'ft') + (psiN ? ' = −' + U(psiN, 0, 'psi') : ''), s: [psiN ? '' : 'falta el peso del lodo para los psi', d.nombreCasing ? 'dentro de ' + clean(d.nombreCasing, 34) : ''], keep: 0 });
       }
       if (lim) {
         var yLm = yy(lim), colL = over ? K.bad : okLim ? K.muted : K.warn;
@@ -2195,7 +2195,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
     var y = yb + 4, note = out && !drop && !lim ? 'Sin escala.' : out ? 'Nivel a escala' + (amp ? ' (la caída se amplió para que se vea)' : '') + '; la sarta y el tanque no.' : 'Sin escala.';
     g += foot(o, y, note); y += footH(o, note) + 8;
     // pérdida de hidrostática contra lo permitido
-    if (out && (psiN || psiP)) { g += bullet(12, y, w - 24, { t: 'Hidrostática que se pierde sin llenar', v: psiN, d: 0, u: 'psi', lim: psiP, limT: 'permitido', pctT: 'de lo permitido', none: 'falta el peso del lodo', nolim: 'sin pérdida permitida cargada' }); y += 56; }
+    if (out && (psiN || psiP)) { g += bullet(12, y, w - 24, { t: 'Hidrostática que se pierde sin llenar (lo peor)', v: psiN, d: 0, u: 'psi', lim: psiP, limT: 'permitido', pctT: 'de lo permitido', none: 'falta el peso del lodo', nolim: 'sin pérdida permitida cargada' }); y += 56; }
     var tb2 = d.fila && typeof d.fila === 'object' ? tripBar(o, y, d, out) : { s: '', h: 0 }; g += tb2.s; y += tb2.h + (tb2.h ? 6 : 0);   /* hv2: el avance solo cuando hay llenados reales anotados */
     // conclusión
     var vt, st = null, lgM = P(d.largoMax);
@@ -2604,7 +2604,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
     g += bullet(12, y, w - 24, { t: 'Caudal' + (segs ? ' total (un tramo por bomba)' : ''), v: gpm, d: 0, u: 'gpm', lim: d.qMax, limT: 'máx.', pctT: 'del máximo', segs: segs, none: 'sin caudal', nolim: 'sin caudal máximo cargado' }); y += 56;
     g += bullet(12, y, w - 24, { t: 'Potencia hidráulica', v: P(d.hhpUso), d: 0, u: 'HHP', lim: d.hhpMax, limT: 'máx.', pctT: 'del máximo', none: 'falta la presión de bombeo', nolim: 'sin potencia máxima cargada' }); y += 58;
     }
-    var rs = [['La presión de bombeo', P(d.spp), P(d.pMax), 'psi'], ['El caudal', gpm, P(d.qMax), 'gpm'], ['La potencia', P(d.hhpUso), P(d.hhpMax), 'HHP']].filter(function (q) { return q[1] != null && q[2]; }).map(function (q) { return [q[0], q[1] / q[2], q[2], q[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var rs = [['La presión de bombeo', P(d.spp), P(d.pMax), 'psi'], ['El caudal', gpm, P(d.qMax), 'gpm'], ['La potencia', P(d.hhpUso), P(d.hhpMax), 'HHP']].concat((d.spmR || []).map(function (p) { return [(d.multi ? 'La bomba ' + fmt(p.n, 0) : 'La bomba') + ' en spm', p.spm, p.spmr, 'spm']; })).filter(function (q) { return q[1] != null && q[2]; }).map(function (q) { return [q[0], q[1] / q[2], q[2], q[3]]; }).sort(function (a, b) { return b[1] - a[1]; });
     var vt, st = null;
     if (!use.length || !gpm) { vt = use.length ? 'Las bombas en uso no tienen spm: no hay caudal.' : 'Ninguna bomba está en uso.'; st = 'warn'; }
     else if (!rs.length) vt = (use.length === 1 ? 'Una bomba da ' : use.length + ' bombas dan ') + U(gpm, 0, 'gpm') + '. Sin límites cargados para comparar.';
@@ -2659,7 +2659,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
     var tk = [[y0, '0']]; if (sh) tk.push([yS, fk(sh)]); tk.push([y1, fk(dep)]);
     g += axisV(axx, tk, axx - 6) + T(4, y1 + 18, 'MD (ft)', 'ma');
     // velocidad anular por tramo, a la altura de cada tramo, contra el mínimo
-    var sx = cx + hwc + 58, sw = w - sx - 10, segs = (d.segs || []).filter(function (s) { return s && P(s.vel) && N(s.top) != null && N(s.bot) != null && s.bot > s.top; }).slice(0, 40).map(function (s) { return { top: s.top, bot: s.bot, vel: s.vel, cased: !!s.cased }; }), vmin = P(d.vmin), low = null;
+    var sx = cx + hwc + 58, sw = w - sx - 10, segs = (d.segs || []).filter(function (s) { return s && P(s.vel) && N(s.top) != null && N(s.bot) != null && s.bot > s.top; }).slice(0, 40).map(function (s) { return { top: s.top, bot: s.bot, vel: s.vel, cased: !!s.cased, slow: s.slow }; }), vmin = P(d.vmin), low = null;
     if (segs.length && sw > 60) {
       /* escala con tope: un tramo corto casi a calibre (estabilizador) no aplasta las demás barras. Tope = 3 veces la mediana ponderada por longitud; lo que pasa se dibuja recortado, con «»» y su número */
       var vtop = segs.reduce(function (a, s) { return mx(a, s.vel); }, 0), totL = segs.reduce(function (a, s) { return a + (s.bot - s.top); }, 0), accL = 0, med = vtop;
@@ -2671,7 +2671,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       g += L(sx, y0, sx, y1, K.muted, 1);
       var xv = vmin ? sx + bwid * cl(vmin / vmax, 0, 1) : null;
       segs.forEach(function (s) {
-        var over = clip && s.vel > capV * 1.001, a = yOf(s.top), b = yOf(s.bot), isLow = vmin && s.vel < vmin, ww = over ? bwid : mx(2.5, bwid * cl(s.vel / vmax, 0, 1)), ym = (a + b) / 2, bt = cl(b - a - 4, over ? 8 : 3, 11);
+        var over = clip && s.vel > capV * 1.001, a = yOf(s.top), b = yOf(s.bot), isLow = vmin && (s.slow != null ? s.slow : s.vel < vmin), ww = over ? bwid : mx(2.5, bwid * cl(s.vel / vmax, 0, 1)), ym = (a + b) / 2, bt = cl(b - a - 4, over ? 8 : 3, 11);
         if (over) anyClip = true;
         if (isLow && (!low || s.vel < low.vel)) low = s;
         g += L(sx - 4, a, sx, a, K.muted, 1) + L(sx - 4, b, sx, b, K.muted, 1);
@@ -2746,7 +2746,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       (ts.filas || []).forEach(function (r, i) { if (r && r.real != null) last = i; });
       if (last >= 0 && !ts.desfase) { var r = ts.filas[last]; fila = { paradas: mn(r.paradas, r.parcial ? ts.paradas + 1 : r.paradas), broca: r.broca, teoAc: ts.teoCon, realAc: ts.realCon, difAc: r.difAc }; }
       return { ok: ts.ok, out: ts.out, wet: ts.wet, L: ts.L, n: ts.n, B: ts.B, porParada: ts.porParada, porN: ts.porN, stkN: ts.stkN, largoN: ts.largoN, total: ts.total, stkTotal: ts.stkTotal, paradas: ts.paradas, resto: ts.resto,
-        llenadoTubN: ts.llenadoTubN, llenadoTubTotal: ts.llenadoTubTotal, soloPrimera: ts.soloPrimera, porNTuberia: ts.porNTuberia, tuberia: ts.first ? ts.first.herramienta : '', difCon: ts.difCon, teoCon: ts.teoCon, tol: q(t.tol), caidaN: lv.priCaida, psiN: lv.priPsi, paradasMax: lv.paradasMax, largoMax: lv.largoMax, todo: lv.todo,
+        llenadoTubN: ts.llenadoTubN, llenadoTubTotal: ts.llenadoTubTotal, soloPrimera: ts.soloPrimera, porNTuberia: ts.porNTuberia, tuberia: ts.first ? ts.first.herramienta : '', difCon: ts.difCon, teoCon: ts.teoCon, tol: q(t.tol), caidaN: lv.caidaN, psiN: lv.psiN, paradasMax: lv.paradasMax, largoMax: lv.largoMax, todo: lv.todo,
         psiPermitida: q(t.psi), mw: q(S && S.mw), nombreCasing: tl ? tl.nombreCasing : '', fila: fila, slug: sl || null };
     },
     /* ck = cuttings(C) */
@@ -2776,7 +2776,8 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
       ps = ps || {}; lim = lim || {}; var list = S ? [S.pump, S.pump2, S.pump3] : [], use = (lim.pumps || []).filter(function (p) { return p.on; });
       return { pumps: (ps.pumps || []).map(function (p, i) { var c = list[i] || {}; return { n: p.n, on: p.on, type: c.type, liner: q(c.liner), stroke: q(c.stroke), manual: !!c.manual, out: p.out, spm: p.spm, gpm: p.gpm }; }),
         gpm: ps.gpm, spm: ps.spm, bpm: ps.bpm, spp: lim.spp, pMax: lim.pMax, pMaxN: (use.filter(function (p) { return p.pMax != null && p.pMax === lim.pMax; })[0] || {}).n, qMax: lim.qMax, hhpUso: lim.hhpUso,
-        hhpMax: use.length && use.every(function (p) { return p.hhpMax != null; }) ? use.reduce(function (a, p) { return a + p.hhpMax; }, 0) : null };
+        hhpMax: use.length && use.every(function (p) { return p.hhpMax != null; }) ? use.reduce(function (a, p) { return a + p.hhpMax; }, 0) : null,
+        spmR: use.filter(function (p) { return p.spmr != null && p.spm != null; }).map(function (p) { return { n: p.n, spm: p.spm, spmr: p.spmr }; }), multi: use.length > 1 };
     },
     /* bz = buoy(S) */
     boyancia: function (bz, S) { bz = bz || {}; return { air: bz.air, wet: bz.wet, hook: bz.hook, bf: bz.bf, mw: bz.mw, block: q(S && S.buoy && S.buoy.block) }; },
@@ -2787,7 +2788,7 @@ main.t-formulas>aside,main.t-formulas>#nx{display:none}
     flujo: function (S, r, shoeMD, modo) {
       r = r || {}; var segs = r.segs || [], bot = segs.reduce(function (a, s) { return mx(a, s.bot); }, 0);
       return { modo: modo || null, depth: bot || q(S && S.depth), zapata: shoeMD, line: r.line, vInt: r.vInt, vAnn: r.vAnn, stkLine: r.stkLine, stkBit: r.stkBit, stkBU: r.stkBU, stkTot: r.stkTot, minBit: r.minBit, minBU: r.minBU, minTot: r.minTot,
-        gpm: q(S && S.gpm), vmin: q(S && S.vmin), segs: segs.map(function (s) { return { top: s.top, bot: s.bot, vel: s.vel, cased: s.cased }; }) };
+        gpm: q(S && S.gpm), vmin: q(S && S.vmin), segs: segs.map(function (s) { return { top: s.top, bot: s.bot, vel: s.vel, cased: s.cased, slow: typeof isSlow === 'function' && q(S && S.vmin) > 0 ? !!isSlow(s, q(S.vmin)) : null }; }) };
     }
   };
 
@@ -2978,8 +2979,8 @@ function migrate(s,r){
   s.lodo.est=pick(o(r.lodo)?num(r.lodo.est):40,[20,40,50],40);
   s.lodo.mix=Object.assign({},DEF.lodo.mix,o(r.lodo)&&o(r.lodo.mix)?r.lodo.mix:{});
   s.npumps=pick(r.npumps,[1,2,3],1); s.flowBy=r.flowBy==="spm"?"spm":"gpm"; s.spp=n(r.spp)?num(r.spp):null;
-  const fl=k=>o(r.trip)&&Array.isArray(r.trip[k])?r.trip[k].slice(0,60).map(v=>n(v)?num(v):null):[], cf=k=>o(r.trip)&&o(r.trip[k])&&n(r.trip[k].L)&&n(r.trip[k].n)&&n(r.trip[k].B)?Object.assign({L:num(r.trip[k].L),n:num(r.trip[k].n),B:num(r.trip[k].B)},n(r.trip[k].w)?{w:num(r.trip[k].w)?1:0}:{},n(r.trip[k].T)?{T:num(r.trip[k].T)}:{}):null;
-  const cc=(x,k)=>o(x)&&o(x[k])&&n(x[k].b)&&n(x[k].o)?{b:num(x[k].b),o:num(x[k].o)}:null; s.cal.cfg=cc(r.cal,"cfg"); s.run.calCfg=cc(r.run,"calCfg");
+  const fl=k=>o(r.trip)&&Array.isArray(r.trip[k])?r.trip[k].slice(0,60).map(v=>n(v)?num(v):null):[], cf=k=>o(r.trip)&&o(r.trip[k])&&n(r.trip[k].L)&&n(r.trip[k].n)&&n(r.trip[k].B)?Object.assign({L:num(r.trip[k].L),n:num(r.trip[k].n),B:num(r.trip[k].B)},n(r.trip[k].w)?{w:num(r.trip[k].w)?1:0}:{},n(r.trip[k].T)?{T:num(r.trip[k].T)}:{},n(r.trip[k].Q)?{Q:num(r.trip[k].Q)}:{}):null;
+  const cc=(x,k)=>o(x)&&o(x[k])&&n(x[k].b)&&n(x[k].o)?Object.assign({b:num(x[k].b),o:num(x[k].o)},n(x[k].h)?{h:num(x[k].h)}:{},typeof x[k].k==="string"?{k:x[k].k.slice(0,20)}:{}):null; s.cal.cfg=cc(r.cal,"cfg"); s.run.calCfg=cc(r.run,"calCfg");
   s.trip.fill=fl("fill"); s.trip.fillIn=fl("fillIn"); s.trip.cfg=cf("cfg"); s.trip.cfgIn=cf("cfgIn");
   s.lodo.fin=!!s.lodo.fin; s.lodo.dilFin=o(r.lodo)&&("dilFin" in r.lodo)?!!r.lodo.dilFin:s.lodo.fin;      /* antes había una sola casilla para densificar y diluir */
   s.trip.dir=pick(s.trip.dir,["out","in"],"out"); s.trip.wet=!!s.trip.wet; s.trip.slugBy=pick(s.trip.slugBy,["mw","vol"],"mw");
@@ -3044,11 +3045,12 @@ function compute(s, str, doh){
 const dOH = s => s.useEst ? z0(s.holeEst) : z0(s.holeTeo);
 /* strokes reales del calibrador: se guardan con la profundidad de la broca (o del casing) y los pies de hueco abierto con que se contaron.
    Si después cambian, esos strokes ya no corresponden al pozo y no se calcula el hueco. Corregir la bomba o la sarta no los invalida: es corregir datos del mismo conteo. */
-const calOld = (o,stk,sig,k="cfg") => { const c=o&&o[k]; return stk>0&&c&&typeof c==="object"&&(Math.abs(z0(c.b)-sig.b)>0.5||Math.abs(z0(c.o)-sig.o)>0.5) ? {b:z0(c.b),o:z0(c.o)} : null; };
+const calKey = s => `${s.wellType||""}|${s.section||""}`, calSig = (s,b,o) => ({b,o,h:z0(s.holeTeo),k:calKey(s)});
+const calOld = (o,stk,sig,k="cfg") => { const c=o&&o[k]; return stk>0&&c&&typeof c==="object"&&(Math.abs(z0(c.b)-sig.b)>0.5||Math.abs(z0(c.o)-sig.o)>0.5||(c.h!=null&&Math.abs(z0(c.h)-sig.h)>1e-6)||(c.k!=null&&c.k!==sig.k)) ? {b:z0(c.b),o:z0(c.o),h:c.h!=null?z0(c.h):null,k:c.k!=null?c.k:null} : null; };
 function caliper(s){
   const str=drillString(s), r=compute(s,str,z0(s.holeTeo)); let Loh=0; { const d=str.bottom, hb=new Set([0,d]); s.casings.forEach(c=>[z0(c.top),z0(c.shoe)].forEach(z=>{ if(z>0&&z<d) hb.add(z); })); const a=[...hb].sort((x,y)=>x-y); for(let i=0;i<a.length-1;i++) if(!holeAt(s,(a[i]+a[i+1])/2,0).cased) Loh+=a[i+1]-a[i]; }
   const vReal=z0(s.cal.stk)*r.cap-r.line, vTeo=r.vInt+r.vAnn, dif=vReal-vTeo, dt=z0(s.holeTeo);
-  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig={b:str.bottom,o:Loh}, viejo=calOld(s.cal,z0(s.cal.stk),sig);
+  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig=calSig(s,str.bottom,Loh), viejo=calOld(s.cal,z0(s.cal.stk),sig);
   const odOH = r.segs.reduce((m,g)=>(!g.cased&&g.comp.type!=="bit"&&g.comp.type!=="tricone")?Math.max(m,g.comp.od):m,0), ok = !viejo && rad>0 && Math.sqrt(rad)>odOH;
   return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, sig, viejo, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
 }
@@ -3080,7 +3082,7 @@ function checks(s,str,segs,mode){
   segs.filter(g=>g.len>0&&g.cap<=1e-9&&g.fit&&g.comp.type!=="bit"&&g.comp.type!=="tricone").forEach(g=>m.push(["bad",`${g.comp.name} no deja espacio anular entre ${f(g.top,0)} y ${f(g.bot,0)} ft (${g.cased?"ID del casing":"hueco"} ${f(g.hole,3)} in, OD ${f(g.comp.od,3)} in). Ese tramo se cuenta en cero.`]));
   if(s.useEst && z0(s.holeEst)<z0(s.holeTeo)) m.push(["warn",`el hueco estimado (${f(z0(s.holeEst),2)} in) es menor que el hueco teórico (${f(z0(s.holeTeo),2)} in).`]);
   if([s.depth,s.holeTeo,s.holeEst,s.gpm,s.line].concat(s.pump.manual?[s.pump.bbl]:[s.pump.liner,s.pump.stroke,s.pump.eff,s.pump.type==="duplex"?s.pump.rod:0]).some(neg)||s.casings.some(c=>[c.od,c.id,c.top,c.shoe].some(neg))||s.string.some(c=>[c.od,c.id,c.len].some(neg))||(mode==="csg"&&[s.run.od,s.run.id,s.run.depth].some(neg))) m.push(["bad","hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]);
-  const p=s.pump; if(!p.manual&&p.type==="duplex"&&2*z0(p.liner)**2<=z0(p.rod)**2) m.push(["bad","en Bomba, el diámetro de la varilla es demasiado grande para el diámetro de camisa."]);
+  const p=s.pump; if(!p.manual&&p.type==="duplex"&&z0(p.rod)>=z0(p.liner)) m.push(["bad","en Bomba, el diámetro de la varilla debe ser menor que el diámetro de camisa."]);
   if(!p.manual&&z0(p.eff)>100) m.push(["warn","en Bomba, la eficiencia es mayor que 100 %."]);
   if(!p.manual&&z0(p.eff)>0&&z0(p.eff)<=1) m.push(["bad","en Bomba, la eficiencia va en porcentaje. Ingresar 95, no 0.95."]); else if(!p.manual&&z0(p.eff)>0&&z0(p.eff)<50) m.push(["warn","en Bomba, la eficiencia es menor que 50 %."]);
   if(p.manual&&z0(p.bbl)>0&&(z0(p.bbl)<0.01||z0(p.bbl)>0.5)) m.push(["warn","el desplazamiento de la bomba ingresado está fuera de lo usual (0.01 a 0.5 bbl/stk)."]);
@@ -3144,7 +3146,7 @@ function pumpChecks(s){
   const m=[], ps=pumpList(s); if(ps.length<2) return m; const neg=v=>num(v)<0;
   ps.forEach((p,i)=>{ const B=`bomba ${i+1}: `;
     if((p.manual?[p.bbl]:[p.liner,p.stroke,p.eff,p.type==="duplex"?p.rod:0]).concat([p.spm]).some(neg)) m.push(["bad",B+"hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]);
-    if(!p.manual&&p.type==="duplex"&&2*z0(p.liner)**2<=z0(p.rod)**2) m.push(["bad",B+"el diámetro de la varilla es demasiado grande para el diámetro de camisa."]);
+    if(!p.manual&&p.type==="duplex"&&z0(p.rod)>=z0(p.liner)) m.push(["bad",B+"el diámetro de la varilla debe ser menor que el diámetro de camisa."]);
     if(!p.manual&&z0(p.eff)>100) m.push(["warn",B+"la eficiencia es mayor que 100 %."]);
     if(!p.manual&&z0(p.eff)>0&&z0(p.eff)<=1) m.push(["bad",B+"la eficiencia va en porcentaje. Ingresar 95, no 0.95."]); else if(!p.manual&&z0(p.eff)>0&&z0(p.eff)<50) m.push(["warn",B+"la eficiencia es menor que 50 %."]);
     if(p.manual&&z0(p.bbl)>0&&(z0(p.bbl)<0.01||z0(p.bbl)>0.5)) m.push(["warn",B+"el desplazamiento ingresado está fuera de lo usual (0.01 a 0.5 bbl/stk)."]);
@@ -3210,7 +3212,10 @@ function tripSheet(s){
   const fk=out?"fill":"fillIn", ck=out?"cfg":"cfgIn", fills=Array.isArray(t[fk])?t[fk]:[], cf=t[ck], hayReal=fills.some(v=>v!=null&&isFinite(num(v)));
   const total0=porPie.reduce((v,x)=>v+x.d*x.c.len,0), cw=cf&&cf.w!=null?!!cf.w:null, cT=cf&&cf.T!=null&&isFinite(num(cf.T))?num(cf.T):null;
   /* también si cambió seca/llena (o abierta/flotador) o el teórico total (sarta, pesos por pie): los reales no se comparan contra otro teórico */
-  const desfase=hayReal&&cf&&typeof cf==="object"&&(Math.abs(z0(cf.L)-L)>1e-6||z0(cf.n)!==n||Math.abs(z0(cf.B)-B)>0.5||(cw!=null&&cw!==wet)||(cT!=null&&cw===wet&&Math.abs(cT-total0)>0.05)) ? {L:z0(cf.L),n:z0(cf.n),B:z0(cf.B),w:cw,T:cT} : null;
+  /* firma renglón por renglón: con el mismo total, cambiar el orden de la sarta cambia lo que pide cada renglón */
+  let firma=null; if(L>0&&n>=1&&B>0&&porPie.length){ const step=n*L, m=Math.min(60,Math.max(1,Math.ceil(B/step-1e-9))); firma=0; for(let k=0;k<m;k++){ const x0=k*step, x1=Math.min(B,(k+1)*step); firma+=(k+1)*(out?vol(x0,x1):vol(B-x1,B-x0)); } firma=Math.round(firma*1000)/1000; }
+  const cQ=cf&&cf.Q!=null&&isFinite(num(cf.Q))?num(cf.Q):null;
+  const desfase=hayReal&&cf&&typeof cf==="object"&&(Math.abs(z0(cf.L)-L)>1e-6||z0(cf.n)!==n||Math.abs(z0(cf.B)-B)>0.5||(cw!=null&&cw!==wet)||(cT!=null&&cw===wet&&Math.abs(cT-total0)>0.05)||(cQ!=null&&firma!=null&&cw===wet&&Math.abs(cQ-firma)>0.05)) ? {L:z0(cf.L),n:z0(cf.n),B:z0(cf.B),w:cw,T:cT,Q:cQ} : null;
   const filas=[]; let recortado=false, nf=0;
   if(ok){ const step=n*L; nf=Math.max(1,Math.ceil(B/step-1e-9)); recortado=nf>60; let ac=0, dAc=0, hay=false;
     for(let k=0;k<Math.min(nf,60);k++){ const x0=k*step, x1=Math.min(B,(k+1)*step), a=out?x0:B-x1, b=out?x1:B-x0, teo=vol(a,b); ac+=teo;
@@ -3223,7 +3228,7 @@ function tripSheet(s){
   return {ok,wet,out,L,n,nRaw,B,porPie,first,porParada:first?first.d*L:null,porN,stkN:porN==null?null:st(porN),primeras:ok?filas[0].sale:[],largoN:ok?filas[0].largo:null,soloPrimera:ok&&filas[0].sale.length===1&&!!first&&filas[0].sale[0]===first.herramienta,
     porNTuberia:first&&ok?first.d*L*n:null,total,stkTotal:st(total),paradas,resto,filas,nFilas:nf,recortado,
     llenadoTubN:ok?filas[0].tub:null,llenadoTubDP:first&&ok?first.cap*L*n:null,   /* lo que entra en las primeras n paradas (al meter, la broca y el BHA), no la tubería de arriba */
-    llenadoTubTotal:capTub,
+    llenadoTubTotal:capTub,firma,
     orden:(out?porPie:porPie.slice().reverse()).map(x=>x.herramienta),teoCon,realCon,difCon:con.length?realCon-teoCon:null,nCon:con.length,fk,ck,hayReal,desfase,
     sobran:fills.some((v,i)=>v!=null&&i>=Math.min(nf,60))};
 }
@@ -3240,22 +3245,28 @@ function pullMax(tramos,cc,hMax){ let h=0, x=0; const partes=[]; for(const g of 
   return {largo:x,todo:true,partes}; }
 /* caída de nivel al sacar sin llenar. Al sacar, la sarta sube: el volumen que salió (x0 a x1 ft desde superficie) se reparte
    en lo que queda arriba, la herramienta siguiente (casing − su desplazamiento). Si ya no queda tubería: ÷ capacidad del casing */
-function dropSolve(tr,cc,x0,x1){ let V=0; tr.forEach(g=>{ V+=g.d*Math.max(0,Math.min(x1,g.bot)-Math.max(x0,g.top)); }); const V0=V; if(V<=1e-12) return {h:0,V:0,dTop:null,top:null};
-  let h=0, first=null; for(const g of tr){ if(g.bot<=x1+1e-9) continue; if(!first) first=g; const l=g.bot-Math.max(g.top,x1), a=cc-g.d; if(!(a>1e-12)) return null; if(V<=a*l) return {h:h+V/a,V:V0,dTop:first.d,top:first.herramienta}; V-=a*l; h+=l; }
-  return cc>0?{h:h+V/cc,V:V0,dTop:first?first.d:0,top:first?first.herramienta:null}:null; }
+/* caída de nivel al sacar de x0 a x1 (ft de sarta): el volumen que sale se reparte desde superficie hacia abajo en el espacio que queda:
+   capacidad del pozo a esa profundidad (casing o hueco, cruza zapatas) − desplazamiento de la herramienta que queda allí; donde ya no hay tubería, la capacidad sola */
+function dropSolve(tr,hole,x0,x1){ let V=0; tr.forEach(g=>{ V+=g.d*Math.max(0,Math.min(x1,g.bot)-Math.max(x0,g.top)); }); const V0=V; if(V<=1e-12) return {h:0,V:0,dTop:null,top:null,pasos:[]};
+  const rem=[]; let z=0; for(const g of tr){ if(g.bot<=x1+1e-9) continue; const l=g.bot-Math.max(g.top,x1); rem.push({d:g.d,a:z,b:z+l,herramienta:g.herramienta}); z+=l; }
+  const cuts=[...new Set([0,...rem.map(g=>g.b),...hole.b])].sort((a,b)=>a-b), first=rem[0]||null, pasos=[]; let h=0;
+  for(let i=0;;i++){ const za=cuts[i]!=null?cuts[i]:h, zb=i+1<cuts.length?cuts[i+1]:Infinity, zm=isFinite(zb)?(za+zb)/2:za+1, g=rem.find(x=>zm>=x.a&&zm<x.b), a=hole.cap(zm)-(g?g.d:0);
+    if(!(a>1e-12)) return null; const l=zb-za; if(V<=a*l+1e-12){ const dl=V/a; pasos.push({l:dl,a,v:V,herramienta:g?g.herramienta:null}); return {h:za+dl,V:V0,dTop:first?first.d:0,top:first?first.herramienta:null,pasos}; }
+    pasos.push({l,a,v:a*l,herramienta:g?g.herramienta:null}); V-=a*l; h=zb; } }
 const tripTol = t => z0(t&&t.tol)>0 ? z0(t.tol) : 1;   /* bbl: diferencia real − teórico que dispara el aviso, sin porcentaje */
 function tripLevel(s){
-  const ts=tripSheet(s), top=ts.porPie[0]||null, h=holeAt(s,0,dOH(s)), cc=h.d*h.d/K, mw=z0(s.mw), L=ts.L, n=ts.n, psi=z0(s.trip.psi), B=ts.B;
+  const ts=tripSheet(s), doh=dOH(s), top=ts.porPie[0]||null, h=holeAt(s,0,doh), cc=h.d*h.d/K, mw=z0(s.mw), L=ts.L, n=ts.n, psi=z0(s.trip.psi), B=ts.B;
+  const hole={cap:z=>{ const q=holeAt(s,z,doh).d; return q*q/K; },b:[...new Set(s.casings.flatMap(c=>[z0(c.top),z0(c.shoe)]).filter(z=>z>0))]};
   const cs=h.cased?s.casings.filter(c=>z0(c.id)===h.d&&z0(c.top)<=0)[0]:null, P=x=>x==null||!(mw>0)?null:0.052*mw*x;
   const mk=key=>{ const d=top?top[key]:0, tr=ts.porPie.map(x=>({d:x[key],top:x.c.top,bot:x.c.bot,len:x.c.len,herramienta:x.herramienta})), cp=top&&L>0?levelDrop(L,d,cc):null;
     const step=L>0&&n>=1?n*L:null, largoN=step?Math.min(B,step):null, volN=tr.reduce((v,g)=>v+g.d*g.len,0), filas=[];
     /* un renglón por cada vez que se llena, como en la tabla de llenado */
-    if(top&&step&&B>0) for(let k=0,x0=0;x0<B-1e-9&&k<2000;k++,x0+=step){ const x1=Math.min(B,x0+step), r=dropSolve(tr,cc,x0,x1);   /* todos los renglones, aunque la tabla muestre 60 */
-      filas.push({k,x0,x1,caida:r?r.h:null,psi:r?P(r.h):null,V:r?r.V:null,dTop:r?r.dTop:null,arriba:r?r.top:null,sale:tr.filter(g=>Math.min(x1,g.bot)-Math.max(x0,g.top)>1e-9).map(g=>g.herramienta)}); }
+    if(top&&step&&B>0) for(let k=0,x0=0;x0<B-1e-9&&k<2000;k++,x0+=step){ const x1=Math.min(B,x0+step), r=dropSolve(tr,hole,x0,x1);   /* todos los renglones, aunque la tabla muestre 60 */
+      filas.push({k,x0,x1,caida:r?r.h:null,psi:r?P(r.h):null,V:r?r.V:null,dTop:r?r.dTop:null,arriba:r?r.top:null,pasos:r?r.pasos:[],sale:tr.filter(g=>Math.min(x1,g.bot)-Math.max(x0,g.top)>1e-9).map(g=>g.herramienta)}); }
     const bad=filas.some(r=>r.caida==null), peor=bad?null:filas.reduce((m,r)=>m==null||r.caida>m.caida+1e-9?r:m,null), pri=filas[0]||null;
     /* cuántas paradas se pueden sacar sin llenar: desde cada parada del viaje hasta pasar el límite; vale el punto más exigente */
     let pm=null, donde=null, todo=null; const hM=top&&psi>0&&mw>0?psi/(0.052*mw):null;
-    if(hM&&L>0&&B>0&&!bad){ todo=true; for(let x=0;x<B-1e-9;x+=L){ let k=0, fin=false; for(;;){ const x1=Math.min(B,x+(k+1)*L), r=dropSolve(tr,cc,x,x1); if(!r||r.h>hM+1e-9) break; k++; if(x1>=B-1e-9){ fin=true; break; } }
+    if(hM&&L>0&&B>0&&!bad){ todo=true; for(let x=0;x<B-1e-9;x+=L){ let k=0, fin=false; for(;;){ const x1=Math.min(B,x+(k+1)*L), r=dropSolve(tr,hole,x,x1); if(!r||r.h>hM+1e-9) break; k++; if(x1>=B-1e-9){ fin=true; break; } }
       if(!fin){ todo=false; if(pm==null||k<pm){ pm=k; donde=x; } } } }
     const enDonde=donde==null?null:(tr.find(g=>donde>=g.top-1e-9&&donde<g.bot-1e-9)||{}).herramienta||null;
     const partes=donde==null?[]:tr.map(g=>({herramienta:g.herramienta,largo:Math.max(0,Math.min(donde+pm*L,g.bot)-Math.max(donde,g.top))})).filter(p=>p.largo>1e-9);
@@ -3270,12 +3281,18 @@ const slugVol = (Ldry,cap,mw,w) => w>mw&&mw>0 ? mw*Ldry/(w-mw)*cap : null;
 const slugMW = (Ldry,cap,mw,vol) => vol>0&&mw>0 ? mw*(1+Ldry*cap/vol) : null;
 const slugExtra = (vol,w,mw) => mw>0 ? (w/mw-1)*vol : null;
 const slugDrop = (vol,w,mw,cap) => mw>0&&cap>0 ? (w/mw-1)*vol/cap : null;
+/* la píldora queda entre la tubería seca (Ld) y Ld + largo; el largo sale del equilibrio (peso del lodo × Ld ÷ (píldora − lodo)) y no depende de la capacidad.
+   El volumen y el retorno se integran con la capacidad interna de cada tramo de la sarta, por si la píldora llega al HWDP */
 function slug(s){
-  const ts=tripSheet(s), top=ts.porPie[0]||null, cap=top?top.cap:0, mw=z0(s.mw), t=s.trip, Ld=z0(t.slugLen), po=pumpOut(s.pump), byV=t.slugBy==="vol";
-  let vol=null, w=null;
-  if(top&&mw>0&&Ld>0&&cap>0){ if(byV){ vol=z0(t.slugVol)>0?z0(t.slugVol):null; w=vol==null?null:slugMW(Ld,cap,mw,vol); } else { w=z0(t.slugMW); vol=slugVol(Ld,cap,mw,w); if(vol==null) w=null; } }
-  const ok=vol!=null&&w!=null, largo=ok?vol/cap:null;
-  return {ok,byV,cap,top,vol,mw:w,largo,seco:Ld,retorno:ok?slugExtra(vol,w,mw):null,retTotal:ok?w/mw*vol:null,presion:ok?0.052*mw*Ld:null,stk:ok&&po>0?vol/po:null,cabe:ok?largo<=top.c.len+1e-6:null};
+  const ts=tripSheet(s), top=ts.porPie[0]||null, cap=top?top.cap:0, mw=z0(s.mw), t=s.trip, Ld=z0(t.slugLen), po=pumpOut(s.pump), byV=t.slugBy==="vol", B=ts.B;
+  const ci=(a,b)=>ts.porPie.reduce((v,x)=>v+x.cap*Math.max(0,Math.min(b,x.c.bot)-Math.max(a,x.c.top)),0);
+  const largoDe=v=>{ let z=Ld, r=v; for(const x of ts.porPie){ if(x.c.bot<=z+1e-9) continue; const a=Math.max(z,x.c.top), l=x.c.bot-a; if(x.cap<=1e-12){ z=x.c.bot; continue; } if(r<=x.cap*l+1e-12) return z-Ld+(a-z)+r/x.cap; r-=x.cap*l; z=x.c.bot; } return null; };
+  let vol=null, w=null, largo=null;
+  if(top&&mw>0&&Ld>0&&cap>0){ if(byV){ vol=z0(t.slugVol)>0?z0(t.slugVol):null; largo=vol==null?null:largoDe(vol); w=largo>0?mw*(1+Ld/largo):null; if(w==null) vol=null; }
+    else { w=z0(t.slugMW); if(w>mw){ largo=mw*Ld/(w-mw); vol=ci(Ld,Ld+largo); } else { w=null; } } }
+  const ok=vol!=null&&w!=null&&largo>0, fondo=ok?Ld+largo:null, retorno=ok?ci(0,Ld):null;
+  const partes=ok?ts.porPie.map(x=>({herramienta:x.herramienta,largo:Math.max(0,Math.min(fondo,x.c.bot)-Math.max(Ld,x.c.top)),cap:x.cap})).filter(p=>p.largo>1e-6):[];
+  return {ok,byV,cap,top,vol,mw:w,largo:ok?largo:null,fondo,partes,seco:Ld,retorno,retTotal:ok?vol+retorno:null,presion:ok?0.052*mw*Ld:null,stk:ok&&po>0?vol/po:null,cabe:ok?fondo<=B+1e-6:null};
 }
 /* ---- bajada de casing: N fondos arriba, tamaño de hueco con el casing en el pozo, acero con peso de ficha ---- */
 function casingBU(s,N){ const r=compute(s,casingString(s),dOH(s)), k=Math.max(0,z0(N)); return {r,n:k,vol:k*r.vAnn,stk:r.stkBU==null?null:k*r.stkBU,min:r.minBU==null?null:k*r.minBU}; }
@@ -3283,7 +3300,7 @@ function casingSteel(s){ const str=casingString(s), c=str.comps[0], o=z0(s.run.p
 function caliperCsg(s){
   const str=casingString(s), r=compute(s,str,z0(s.holeTeo)); let Loh=0; { const d=str.bottom, hb=new Set([0,d]); s.casings.forEach(c=>[z0(c.top),z0(c.shoe)].forEach(z=>{ if(z>0&&z<d) hb.add(z); })); const a=[...hb].sort((x,y)=>x-y); for(let i=0;i<a.length-1;i++) if(!holeAt(s,(a[i]+a[i+1])/2,0).cased) Loh+=a[i+1]-a[i]; }
   const vReal=z0(s.run.calStk)*r.cap-r.line, vTeo=r.vInt+r.vAnn, dif=vReal-vTeo, dt=z0(s.holeTeo);
-  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig={b:str.bottom,o:Loh}, viejo=calOld(s.run,z0(s.run.calStk),sig,"calCfg"), ok = !viejo && rad>0 && Math.sqrt(rad)>z0(s.run.od);
+  const rad = Loh>0 ? dt*dt+K*dif/Loh : NaN, sig=calSig(s,str.bottom,Loh), viejo=calOld(s.run,z0(s.run.calStk),sig,"calCfg"), ok = !viejo && rad>0 && Math.sqrt(rad)>z0(s.run.od);
   return {r,Loh,vReal,vTeo,dif,d: ok?Math.sqrt(rad):null, rad, sig, viejo, stkTeo: r.cap>0?(vTeo+r.line)/r.cap:null, exc: ok? (rad-dt*dt)/(dt*dt)*100 : null};
 }
 /* un hueco calculado de más de 1.5 veces el teórico se avisa; de más del doble no se puede guardar */
@@ -3293,17 +3310,20 @@ const cutVol = (dh,len,por) => dh*dh/K*len*(1-(por||0));                       /
 const cutConc = (qc,q,rt) => qc>0&&q>0&&rt>0 ? qc/(qc+rt*q) : null;              /* fracción en volumen: cortes ÷ (cortes + lodo × relación de transporte), caudales en gpm */
 function cuttings(s){
   const str=drillString(s), dh=dOH(s), r=compute(s,str,dh), c=s.cut, depth=z0(s.depth), ls=lastShoe(s), def=Math.max(0,depth-ls);
-  const porDef=!(c.len!=null&&z0(c.len)>0), largo=porDef?def:z0(c.len), pp=z0(c.por), porOk=pp>=0&&pp<=60, por=porOk?pp/100:0;
+  const porDef=c.len==null||c.len==="", lenBad=!porDef&&!(z0(c.len)>0), largo=porDef?def:lenBad?null:z0(c.len), pp=z0(c.por), porOk=pp>=0&&pp<=60, por=porOk?pp/100:0;
   const tr=c.tr==null||c.tr===""?1:z0(c.tr), trOk=tr>0&&tr<=1, sg=z0(c.sg)>0?z0(c.sg):2.6, rop=Math.max(0,z0(c.rop)), q=z0(s.gpm), mw=z0(s.mw);
-  const vol=porOk?cutVol(dh,largo,por):null, volHora=porOk&&rop>0?cutVol(dh,rop,por):null, qc=volHora==null?null:volHora*42/60;
+  const vol=porOk&&largo!=null?cutVol(dh,largo,por):null, volHora=porOk&&rop>0?cutVol(dh,rop,por):null, qc=volHora==null?null:volHora*42/60;
   const ca=qc!=null&&trOk?cutConc(qc,q,tr):null, libro=qc!=null&&trOk&&q>0?qc/(tr*q):null;
   const stkLag=trOk&&r.stkBU!=null?r.stkBU/tr:null, minLag=trOk&&r.minBU!=null?r.minBU/tr:null;
   const ropMax=porOk&&trOk&&q>0&&dh>0?(0.05*tr*q/0.95)*60/42/(dh*dh/K*(1-por)):null;
-  return {r,largo,largoPorDefecto:porDef,desde:ls,hasta:depth,hueco:dh,por,porOk,tr,trOk,sg,rop,gpm:q,capHueco:dh*dh/K,vol,lb:vol==null?null:350*vol*sg,volHora,qcGpm:qc,lbHora:volHora==null?null:350*volHora*sg,
-    conc:ca==null?null:ca*100,concLibro:libro==null?null:libro*100,stkLag,minLag,enAnular:volHora!=null&&minLag!=null?volHora*minLag/60:null,mwAnular:ca!=null&&mw>0?mw*(1-ca)+8.33*sg*ca:null,ropMax};
+  return {r,largo,largoPorDefecto:porDef,lenBad,desde:ls,hasta:depth,hueco:dh,por,porOk,tr,trOk,sg,rop,gpm:q,capHueco:dh*dh/K,vol,lb:vol==null?null:350*vol*sg,volHora,qcGpm:qc,lbHora:volHora==null?null:350*volHora*sg,
+    conc:ca==null?null:ca*100,concLibro:libro==null?null:libro*100,stkLag,minLag,enAnular:ca!=null?ca*r.vAnn:null,mwAnular:ca!=null&&mw>0?mw*(1-ca)+8.33*sg*ca:null,ropMax};
 }
 /* ---- lodo: todo sale del balance V1×W1 + V2×W2 = (V1 + V2)×Wf ---- */
-function systemVol(s){ const r=compute(s,drillString(s),dOH(s)), tanques=Math.max(0,z0(s.lodo.tanks)); return {interno:r.vInt,anular:r.vAnn,linea:r.line,tanques,total:r.vInt+r.vAnn+r.line+tanques}; }
+/* volumen del pozo sin tubería entre dos profundidades MD, con el casing o el hueco de cada tramo */
+function holeVol(s,a,b,doh){ if(!(b>a)) return 0; const cuts=[...new Set([a,b,...s.casings.flatMap(c=>[z0(c.top),z0(c.shoe)]).filter(z=>z>a&&z<b)])].sort((x,y)=>x-y); let v=0; for(let i=0;i<cuts.length-1;i++){ const d=holeAt(s,(cuts[i]+cuts[i+1])/2,doh).d; v+=d*d/K*(cuts[i+1]-cuts[i]); } return v; }
+/* lodo del sistema: también el hueco que queda debajo de la broca cuando está levantada; ese lodo no circula pero es parte del inventario */
+function systemVol(s){ const doh=dOH(s), str=drillString(s), r=compute(s,str,doh), tanques=Math.max(0,z0(s.lodo.tanks)), bajo=holeVol(s,str.bottom,z0(s.depth),doh); return {interno:r.vInt,anular:r.vAnn,bajo,linea:r.line,tanques,total:r.vInt+r.vAnn+bajo+r.line+tanques}; }
 const MATS = {bar:{sg:4.2,ppg:35,saco:100,nombre:"barita",limite:20},car:{sg:2.7,ppg:22.5,saco:110,nombre:"carbonato de calcio",limite:14}};
 function weightMat(s){ const l=s.lodo, b=MATS[l.mat]; const m=b?Object.assign({key:l.mat},b):{key:"otro",sg:z0(l.sg)>0?z0(l.sg):null,ppg:z0(l.sg)>0?z0(l.sg)*8.33:null,saco:100,nombre:z0(l.sg)>0?`material de ${f(z0(l.sg),2)} SG`:"material",limite:z0(l.sg)>0?0.85*z0(l.sg)*8.33:null};
   if(z0(l.saco)>0) m.saco=z0(l.saco); return m; }
@@ -3329,12 +3349,13 @@ function dilute(s){
   return {ok,fin,vol:V.v,propio:V.propio,volMalo:V.malo,w1,w2,dw,v0,vLiq,vf:ok?v0+vLiq:null,por100:w1>w2&&w2>dw?diluteVol(100,w1,w2,dw):null,vIni};
 }
 function mixMuds(s){
-  const x=s.lodo.mix, by=x.by, sys=systemVol(s).total, v1p=z0(x.v1)>0, w1p=z0(x.mw1)>0, mw1=w1p?z0(x.mw1):z0(s.mw), mw2=z0(x.mw2), obj=z0(x.obj);
+  const x=s.lodo.mix, by=x.by, sys=systemVol(s).total, vac=v=>v==null||v==="", v1Bad=by!=="vf"&&!vac(x.v1)&&!(z0(x.v1)>0), w1Bad=!vac(x.mw1)&&!(z0(x.mw1)>0), v1p=z0(x.v1)>0, w1p=z0(x.mw1)>0, mw1=w1p?z0(x.mw1):z0(s.mw), mw2=z0(x.mw2), obj=z0(x.obj);
   let v1=v1p?z0(x.v1):sys, v2=null, vf=null, mwf=null, ok=false;
   if(by==="obj"){ v2=mw1>0&&mw2>0&&v1>0?mixVolume(v1,mw1,mw2,obj):null; ok=v2!=null; if(ok){ vf=v1+v2; mwf=obj; } }
   else if(by==="vf"){ const t=z0(x.vf)>0&&mw1>0&&mw2>0?mixFixed(z0(x.vf),mw1,mw2,obj):null; ok=!!t; if(ok){ v1=t.v1; v2=t.v2; vf=z0(x.vf); mwf=obj; } else v1=null; }
   else { v2=z0(x.v2); ok=v1>0&&v2>0&&mw1>0&&mw2>0; if(ok){ vf=v1+v2; mwf=mixWeight(v1,mw1,v2,mw2); } }
-  return {ok,by,v1,mw1,v2:ok?v2:null,mw2,vf,mwf,obj,v1Propio:v1p,mw1Propio:w1p};
+  if(v1Bad||w1Bad){ ok=false; vf=null; mwf=null; }
+  return {ok,by,v1,mw1,v2:ok?v2:null,mw2,vf,mwf,obj,v1Propio:v1p,mw1Propio:w1p,v1Bad,w1Bad};
 }
 /* ---- MAASP: (peso equivalente de la prueba − peso del lodo actual) × 0.052 × TVD de la zapata ---- */
 const emwOf = (ptest,mwtest,tvd) => tvd>0 ? mwtest+ptest/(0.052*tvd) : null;
@@ -3449,7 +3470,8 @@ const ST_T={ok:"Dentro del límite",warn:"Cerca del límite",bad:"Pasado el lím
 const stRatio=(v,lim)=>v==null||!isFinite(v)||!(lim>0)?null:v/lim>1?"bad":v/lim>0.8?"warn":"ok";
 const stChip=(lv,t)=>lv?`<i class="stc ${lv}">${t||ST_T[lv]}</i>`:"";
 const stWorst=a=>a.includes("bad")?"bad":a.includes("warn")?"warn":a.includes("ok")?"ok":null;
-const isSlow=(g,vm)=>g.fit&&g.vel!=null&&g.len>=5&&g.vel<vm;
+/* tramo lento: cualquier largo (también un sub corto); la broca no cuenta, su «anular» es la cara de la broca */
+const isSlow=(g,vm)=>g.fit&&g.vel!=null&&g.vel<vm&&!(g.comp&&(g.comp.type==="bit"||g.comp.type==="tricone"));
 const cutSt=k=>k&&k.conc!=null?stRatio(k.conc,5):null;
 const tripSt=(ts,tl)=>{ const psi=z0(S.trip.psi), cur=ts.wet?tl.llena:tl.seca; return ts.out&&psi>0&&cur&&cur.psiN!=null?stRatio(cur.psiN,psi):null; };
 const lodoSt=C=>{ const l=S.lodo; if(l.op!=="den"||l.obj==null) return null; const w=weightUp(C), m=w.mat, obj=z0(l.obj); if(!w.ok) return null;
@@ -3457,7 +3479,10 @@ const lodoSt=C=>{ const l=S.lodo; if(l.op!=="den"||l.obj==null) return null; con
 /* margen de densidad sobre el lodo actual: igual que el esquema, menos de 0.5 ppg se avisa */
 const MARG_MIN=0.5, maaspSt=x=>x&&x.ok?(x.mw>=x.emw?["bad","Sin margen"]:x.emw-x.mw<MARG_MIN?["warn","Margen pequeño"]:["ok","Con margen"]):null;
 const pumpSt=()=>{ const lim=pumpLimits(S), ps=pumpSet(S), use=lim.pumps.filter(p=>p.on), hm=use.length&&use.every(p=>p.hhpMax!=null)?use.reduce((a,p)=>a+p.hhpMax,0):null;
-  return {p:stRatio(lim.spp,lim.pMax),q:stRatio(use.length?ps.gpm:null,lim.qMax),h:stRatio(lim.hhpUso,hm)}; };
+  const W={ok:0,warn:1,bad:2}, worst=a=>a.reduce((m,x)=>x==null?m:m==null||W[x]>W[m]?x:m,null), p=stRatio(lim.spp,lim.pMax);
+  /* caudal: cada bomba contra su propio máximo (repartir el caudal total entre bombas no es posible si una ya pasa sus spm) */
+  let q=use.length&&lim.qMax!=null?worst(use.map(u=>stRatio(u.gpm,u.qMax))):null, qT=null; if(p==="bad"&&q!=null&&q!=="bad"){ q="bad"; qT="La presión ya pasa el límite"; }
+  return {p,q,qT,h:stRatio(lim.hhpUso,hm)}; };
 /* flt1 · 4: un solo aviso cuando varias fichas quedarían en «—» por el mismo dato que falta, con un botón que lleva al campo */
 const missCard=(t,lbl,id,href)=>`<div class="miss" role="note"><p><b>${t}</b> Los resultados aparecen al ingresarlo.</p>${href?`<a class="miss-go" href="#${href}" data-f="${id}">${lbl} →</a>`:`<button type="button" class="miss-go" data-fo="${id}">${lbl} →</button>`}</div>`;
 /* flt1 · 2: lo que muestra la barra fija de cada página (se llena en outputs0 con las mismas variables de las fichas) */
@@ -3511,7 +3536,7 @@ const FXG=[
   {id:"f-cor-man",n:"Concentración con la fórmula de los manuales",f:["Concentración (%) = <var>ROP</var> × <var>Hueco</var>² × (1 − <var>Porosidad</var>) ÷ (14.71 × <var>TR</var> × <var>Caudal</var>)"],p:"Para comparar con los manuales. Da algo más que la anterior porque no suma los cortes al caudal.",k:"14.71 = 1029.4 × 60 ÷ 42 ÷ 100."},
   {id:"f-ropmax",n:"ROP máxima",f:["ROP máx. (ft/h) = (0.05 × <var>TR</var> × <var>Caudal</var> ÷ 0.95) × 60 ÷ 42 ÷ (<var>Hueco</var>² ÷ 1029.4 × (1 − <var>Porosidad</var>))"],p:"ROP para no pasar de 5 % de cortes en el anular."},
   {id:"f-lag",n:"Lag time de los cortes",f:["Lag time = <var>Fondo arriba</var> ÷ <var>TR</var>"],p:"Strokes o minutos que tardan los cortes de la broca a superficie.",k:"Con TR menor que 1, los cortes tardan más que el lodo."},
-  {id:"f-cor-anular",n:"Cortes dentro del anular",f:["Cortes en el anular (bbl) = <var>Cortes por hora</var> × <var>Lag time</var> (min) ÷ 60"],p:"Cortes que hay en el anular en un momento dado."},
+  {id:"f-cor-anular",n:"Cortes dentro del anular",f:["Cortes en el anular (bbl) = <var>Concentración</var> ÷ 100 × <var>Volumen anular</var>"],p:"Cortes que hay en el anular en un momento dado, con la misma concentración de la ficha repartida en todo el anular."},
   {id:"f-cor-peso",n:"Peso de los cortes",f:["Peso (lb) = <var>Volumen de cortes</var> (bbl) × 350 × <var>SG</var>"],p:"Libras de roca que salen.",v:[["SG","densidad de los cortes"]],k:"350 lb = 1 bbl de agua."},
   {id:"f-cor-mw",n:"Peso del lodo con cortes",f:["Peso (ppg) = <var>MW</var> × (1 − <var>C</var>) + 8.33 × <var>SG</var> × <var>C</var>"],p:"Peso promedio del lodo cargado en el anular.",v:[["C","concentración en fracción"]],k:"8.33 ppg = agua."}]},
  {k:"g-viaje",n:"Hoja de viaje",c:"Hoja de viaje",pg:"viaje",d:"Llenado al sacar, retorno al meter, nivel sin llenar y píldora pesada.",e:[
@@ -3520,9 +3545,9 @@ const FXG=[
   {id:"f-caida",n:"Caída de nivel sin llenar",f:["Caída (ft) = <var>Longitud sacada</var> × <var>D</var> ÷ (<var>Cap. casing</var> − <var>D</var>)","Sin tubería en el pozo: Caída = <var>Volumen sacado</var> ÷ <var>Cap. casing</var>"],p:"Cuánto baja el nivel al sacar tubería sin llenar el pozo.",v:[["Cap. casing","ID² ÷ 1029.4 del casing en superficie (bbl/ft)"],["D","acero (seca) o punta cerrada (mojada) (bbl/ft)"]],k:"Se suma herramienta por herramienta. El nivel se toma como profundidad vertical."},
   {id:"f-viaje-psi",n:"Pérdida de hidrostática",f:["Pérdida (psi) = <var>Caída</var> (ft) × 0.052 × <var>MW</var> (ppg)"],p:"Presión que se pierde por la caída de nivel."},
   {id:"f-viaje-max",n:"Paradas antes de perder la hidrostática permitida",f:["Longitud máx. (ft) = <var>ΔP</var> × (<var>Cap. casing</var> − <var>D</var>) ÷ (0.052 × <var>MW</var> × <var>D</var>)","Paradas = <var>Longitud máx.</var> ÷ <var>Longitud de la parada</var>"],p:"Cuánto se puede sacar sin llenar. Las paradas se redondean hacia abajo.",v:[["ΔP","pérdida de hidrostática permitida (psi)"]],k:"Herramienta por herramienta, en el orden en que salen."},
-  {id:"f-slug-largo",n:"Píldora pesada: volumen",f:["Longitud de píldora (ft) = <var>MW</var> × <var>Longitud seca</var> ÷ (<var>Wp</var> − <var>MW</var>)","Volumen (bbl) = <var>Longitud de píldora</var> × <var>Capacidad interna</var>"],p:"Píldora que baja el nivel dentro de la tubería para sacarla seca.",v:[["Wp","peso de la píldora (ppg)"],["Longitud seca","tubería que debe quedar vacía (ft)"]]},
-  {id:"f-slug-peso",n:"Píldora pesada: peso",f:["<var>Wp</var> (ppg) = <var>MW</var> × (1 + <var>Longitud seca</var> × <var>Capacidad interna</var> ÷ <var>Volumen</var>)"],p:"Cuando se conoce el volumen de la píldora."},
-  {id:"f-slug-ret",n:"Píldora pesada: retorno adicional",f:["Retorno adicional (bbl) = (<var>Wp</var> ÷ <var>MW</var> − 1) × <var>Volumen</var>"],p:"Lodo que sale de más mientras la píldora se acomoda."},
+  {id:"f-slug-largo",n:"Píldora pesada: volumen",f:["Longitud de píldora (ft) = <var>MW</var> × <var>Longitud seca</var> ÷ (<var>Wp</var> − <var>MW</var>)","Volumen (bbl) = <var>Longitud de píldora</var> × <var>Capacidad interna</var>, tramo por tramo"],p:"Píldora que baja el nivel dentro de la tubería para sacarla seca. La píldora queda debajo de la tubería seca; si llega a otra herramienta (HWDP), esa parte se cuenta con su capacidad.",v:[["Wp","peso de la píldora (ppg)"],["Longitud seca","tubería que debe quedar vacía (ft)"]]},
+  {id:"f-slug-peso",n:"Píldora pesada: peso",f:["<var>Wp</var> (ppg) = <var>MW</var> × (1 + <var>Longitud seca</var> × <var>Capacidad interna</var> ÷ <var>Volumen</var>)"],p:"Cuando se conoce el volumen de la píldora. Con un solo tramo de tubería; si la píldora llega a otra herramienta, la app busca el largo que da ese volumen con la capacidad de cada tramo y usa Wp = MW × (1 + Longitud seca ÷ Longitud de píldora)."},
+  {id:"f-slug-ret",n:"Píldora pesada: retorno adicional",f:["Retorno adicional (bbl) = <var>Longitud seca</var> × <var>Capacidad interna</var>","Con un solo tramo es lo mismo que (<var>Wp</var> ÷ <var>MW</var> − 1) × <var>Volumen</var>"],p:"Lodo que sale de más mientras la píldora se acomoda: lo que se vacía la tubería seca."},
   {id:"f-llen-tub",n:"Llenado de la tubería con flotador",f:["Llenado (bbl) = <var>ID</var>² ÷ 1029.4 × <var>Longitud que entró</var>"],p:"Metiendo con flotador: lodo para llenar la tubería por dentro."}]},
  {k:"g-casing",n:"Bajada de casing",c:"Bajada de casing",pg:"casing",d:"Volúmenes para bajar y circular un casing.",e:[
   {id:"f-csg-llen",n:"Llenado del casing",f:["Llenado (bbl) = <var>ID</var>² ÷ 1029.4 × <var>Zapata</var>"],p:"Volumen interno de superficie a la zapata.",v:[["Zapata","profundidad actual de la zapata, MD (ft)"]]},
@@ -3531,7 +3556,7 @@ const FXG=[
   {id:"f-csg-anular",n:"Volumen anular del casing",f:["Anular (bbl) = (<var>Hueco</var>² − <var>OD</var>²) ÷ 1029.4 × <var>Longitud</var>"],p:"Tramo por tramo, de superficie a la zapata.",k:"Casing liso, sin coples ni centralizadores."},
   {id:"f-csg-bu",n:"Fondos arriba para circular",f:["Strokes = <var>N</var> × <var>Fondo arriba del casing</var>"],p:"Strokes para circular antes de cementar.",v:[["N","fondos arriba"]]}]},
  {k:"g-lodo",n:"Lodo",c:"Lodo",pg:"lodo",d:"Densificar, diluir y mezclar. Todo sale del balance V1 × W1 + V2 × W2 = (V1 + V2) × Wf.",e:[
-  {id:"f-sist",n:"Volumen del sistema",f:["Sistema (bbl) = <var>Sarta</var> + <var>Anular</var> + <var>Línea</var> + <var>Tanques</var>"],p:"Volumen que se trata si no se ingresa otro."},
+  {id:"f-sist",n:"Volumen del sistema",f:["Sistema (bbl) = <var>Sarta</var> + <var>Anular</var> + <var>Hueco debajo de la broca</var> + <var>Línea</var> + <var>Tanques</var>"],p:"Volumen que se trata si no se ingresa otro. Con la broca levantada se suma el hueco que queda debajo: ese lodo no circula, pero es parte del inventario."},
   {id:"f-den",n:"Material para densificar",f:["Material (lb/bbl) = 42 × <var>ρ</var> × (<var>W2</var> − <var>W1</var>) ÷ (<var>ρ</var> − <var>W2</var>)","Libras = <var>Material</var> × <var>Volumen de lodo</var>"],p:"Barita o carbonato para subir el peso del lodo.",v:[["ρ","peso del material (ppg)"],["W1, W2","peso actual y deseado (ppg)"]],k:"Barita 35.0 ppg (SG 4.2), práctica hasta 20 ppg. Carbonato 22.5 ppg (SG 2.7), hasta 14 ppg. Otro: SG × 8.33."},
   {id:"f-den-vol",n:"Aumento de volumen al densificar",f:["Aumento (bbl) = <var>Libras</var> ÷ (42 × <var>ρ</var>)"],p:"Lo que ocupa el material agregado."},
   {id:"f-sacos",n:"Sacos y estibas",f:["Sacos = <var>Libras</var> ÷ <var>Peso del saco</var>","Estibas = <var>Sacos</var> ÷ <var>Sacos por estiba</var>"],p:"Lo que hay que pedir. Los dos se redondean hacia arriba.",k:"Saco de barita 100 lb; de carbonato 110 lb (50 kg)."},
@@ -3551,7 +3576,7 @@ const FXG=[
   {id:"f-maasp",n:"MAASP",f:["MAASP (psi) = (<var>EMW</var> − <var>MW</var>) × 0.052 × <var>TVD zapata</var>"],p:"Presión máxima en superficie con el pozo cerrado, sin pasar la prueba de la zapata.",v:[["TVD zapata","vacío = profundidad medida (MD) de la zapata más profunda (ft)"]],k:"Si sale negativa, MAASP = 0. El EMW no se redondea."},
   {id:"f-pzap",n:"Presión que soporta la zapata",f:["Presión (psi) = 0.052 × <var>EMW</var> × <var>TVD zapata</var>"],p:"Presión máxima en la zapata según la prueba."},
   {id:"f-mc-mw",n:"MW del mud cap",f:["Presión Objetivo (psi) = 0.052 × <var>MW equivalente objetivo</var> × <var>TVD total</var>","Presión tramo inferior (psi) = 0.052 × <var>MW fluido actual</var> × (<var>TVD total</var> − <var>Base</var>)","Presión mud cap (psi) = Presión Objetivo − Presión tramo inferior","MW del mud cap (ppg) = <var>Presión mud cap</var> ÷ (0.052 × <var>Base</var>)"],p:"Peso del mud cap, de superficie a la base, para dar la presión objetivo en el fondo.",v:[["Base","profundidad base del mud cap en TVD (ft)"]]},
-  {id:"f-neg",n:"Diferencial de la prueba negativa",f:["Diferencial (psi) = 0.052 × (<var>MW inicial</var> − <var>MW final</var>) × <var>Base</var>"],p:"Hidrostática que se quita al cambiar el fluido inicial por el final. Es la contrapresión en el choke al terminar.",v:[["Base","base del fluido para la prueba, TVD (ft)"]]}]}];
+  {id:"f-neg",n:"Diferencial de la prueba negativa",f:["Diferencial (psi) = 0.052 × (<var>MW inicial</var> − <var>MW final</var>) × <var>Base</var>"],p:"Hidrostática que se quita al cambiar el fluido inicial por el final. Si se mantiene la misma presión en la base, es la contrapresión estática en el choke al terminar (sin fricción). Si el fluido final pesa más, la hidrostática sube y no es una prueba negativa.",v:[["Base","base del fluido para la prueba, TVD (ft)"]]}]}];
 const FXN={}; FXG.forEach(g=>{ FXN[g.k]={n:g.n,g:1}; g.e.forEach(x=>{ FXN[x.id]={n:x.n}; }); });
 /* enlace discreto «ƒ Fórmula» de una sección: lleva a #formulas/<id>; al tocarlo se guarda de dónde se vino */
 const fxA=id=>{ const x=FXN[id]||{n:""}; return `<a class="fxl" id="fxl-${id}" href="#formulas/${id}" aria-label="${x.g?`Ver las fórmulas de ${esc(x.n)}`:`Ver la fórmula de ${esc(lcn(x.n))}`}"><span class="fxp"><span class="fxi" aria-hidden="true">ƒ</span>${x.g?"Fórmulas":"Fórmula"}</span></a>`; };
@@ -3569,7 +3594,7 @@ function annTable(r,csg,noV){
   ${tots([["Volumen anular total",U(r.vAnn,1,"bbl")],[csg?"Fondo arriba del casing":"Fondo arriba",r.cap>0?U(r.stkBU,0,"stk"):"—"]])}
   <p class="note">Velocidad anular a ${U(z0(S.gpm),0,"gpm")}${csg?", circulando por el casing":""}. ${ns?`Tramos marcados “lenta”: menos de ${U(vm,0,"ft/min")}.`:`Ningún tramo está por debajo de ${U(vm,0,"ft/min")}.`}</p>`;
 }
-function mudcap(){ const a=S.mc, tv=z0(a.tvd), ba=z0(a.base), po=0.052*z0(a.obj)*tv, pl=0.052*z0(a.mw)*(tv-ba), pc=po-pl, ok=ba>0&&ba<=tv&&pc>=0; return {tv,ba,po,pl:ba<=tv?pl:null,pc:ok?pc:null,mw: ok? pc/(0.052*ba):null}; }
+function mudcap(){ const a=S.mc, tv=z0(a.tvd), ba=z0(a.base), po=0.052*z0(a.obj)*tv, pl=0.052*z0(a.mw)*(tv-ba), pc=po-pl, ok=ba>0&&ba<=tv&&pc>=0&&z0(a.mw)>0&&z0(a.obj)>0;   /* un MW vacío no es 0 ppg: sin él no se calcula */ return {tv,ba,po,pl:ba<=tv?pl:null,pc:ok?pc:null,mw: ok? pc/(0.052*ba):null}; }
 /* reemplaza el contenido de #out sin tocar el campo que tiene el foco (ni sus contenedores), para que el teclado del teléfono no se cierre al escribir */
 function swapOut(o,html){
   const live=document.activeElement, t=document.createElement("div"); t.innerHTML=html;
@@ -3613,7 +3638,7 @@ function outputs0(){
     const stkR=z0(S.cal.stk), est=estT(), eq=c.d!=null&&f(c.d,2)===f(z0(S.holeEst),2);
     /* el pozo ya no es el del ejemplo, pero los datos propios de una página siguen siendo los del ejemplo: la ficha lo dice */
     const prop=pk(S)!==pk(DEF), sameK=k=>Object.keys(DEF[k]).every(q=>JSON.stringify(S[k][q])===JSON.stringify(DEF[k][q])), exOf=(k,keys)=>prop&&keys.every(sameK), exT=k=>`<i class="exd">Datos de ejemplo de ${pgn(k)}, sin cambiar.</i> `;
-    const exCal=exOf("caliper",["cal"]), exEst=prop&&z0(S.holeEst)===DEF.holeEst, negBad=[n.mwi,n.mwf,n.base].some(v=>num(v)<0), blkNeg=num(S.buoy.block)<0;
+    const exCal=exOf("caliper",["cal"]), exEst=prop&&z0(S.holeEst)===DEF.holeEst, negBad=[n.mwi,n.mwf,n.base].some(v=>num(v)<0||!(z0(v)>0)), blkNeg=num(S.buoy.block)<0;
     h+=(pk(S)===pk(DEF)&&!UI.exX?`<div class="exb" role="note"><p><b>Datos de ejemplo:</b> los resultados son de un pozo de muestra.</p><a class="exl" href="#pozo">Ingresar el pozo en Pozo y sarta →</a><button type="button" class="exx" data-a="exx" aria-label="Cerrar el aviso de datos de ejemplo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`:"")+msgs(m.concat(mwWarn()));
     /* xm1 · 6: en el teléfono los resultados van primero; «El pozo ahora» (los datos de entrada) pasa al final */
     const NOW=`<div class="card"><h2>El pozo ahora</h2><ul class="now">
@@ -3637,7 +3662,7 @@ function outputs0(){
       ${mod("boyancia","Peso en el gancho",bzBad||blkNeg?"—":U(bz.hook,0,"lb"),bzBad?"No se calcula: el peso del lodo debe estar entre 0 y 65.4 ppg.":blkNeg?"No se calcula: el peso del bloque y top drive no puede ser negativo.":`Sarta en lodo de ${U(bz.mw,2,"ppg")} más bloque y top drive (${U(z0(S.buoy.block),0,"lb")}). Válido solo para pozo vertical.`,1)}
       ${ma.hay?mod("mudcap","MAASP",ma.ok?U(ma.maasp,0,"psi"):"—",ma.ok?`Con lodo de ${U(ma.mw,2,"ppg")} y prueba de ${U(ma.emw,2,"ppg")} en la zapata a ${U(ma.tvd,0,"ft")} TVD.`:"No se puede calcular con los datos actuales. Revisar la página Presiones.",1,(x=>x?stChip(x[0],x[1]):"")(maaspSt(ma))):""}
       ${mod("mudcap","MW del mud cap",mc.mw==null?"—":U(mc.mw,2,"ppg"),(exOf("mudcap",["mc"])?exT("mudcap"):"")+(mc.mw==null?"No se puede calcular con los datos actuales. Revisar la página Presiones.":`Mud cap de superficie a ${U(mc.ba,0,"ft")} TVD para dar ${U(z0(S.mc.obj),2,"ppg")} equivalentes en el fondo.`),1)}
-      ${mod("mudcap","Diferencial hidrostático de la prueba negativa",negBad?"—":U(dh,0,"psi"),negBad?"No se calcula: hay valores negativos en la prueba negativa. Revisar la página Presiones.":`${exOf("mudcap",["neg"])?exT("mudcap"):""}Hidrostática que se pierde al cambiar ${U(z0(n.mwi),2,"ppg")} por ${U(z0(n.mwf),2,"ppg")} de superficie a ${U(z0(n.base),0,"ft")} TVD.`,1)}
+      ${mod("mudcap","Diferencial hidrostático de la prueba negativa",negBad?"—":U(dh,0,"psi"),negBad?"No se calcula: falta un dato o hay un valor negativo en la prueba negativa. Revisar la página Presiones.":`${exOf("mudcap",["neg"])?exT("mudcap"):""}Hidrostática que se pierde al cambiar ${U(z0(n.mwi),2,"ppg")} por ${U(z0(n.mwf),2,"ppg")} de superficie a ${U(z0(n.base),0,"ft")} TVD.`,1)}
     </div></div>`;
     if(blk) h+=blkCard("Circulación",["Superficie a broca","Fondo arriba","Circulación completa"]);
     else { const csv=x=>c0?`<span class="cs-v">${f(x,0)}</span> <span class="un">stk</span>`:"—", csl=(v,mi)=>`${U(v,1,"bbl")}${q0?" · "+U(mi,1,"min"):""}`, vb=r.vInt+r.line;
@@ -3813,29 +3838,29 @@ function outputs0(){
   }
   if(tab==="mudcap"){
     const mc=mudcap(), n=S.neg, gi=0.052*z0(n.mwi), gf=0.052*z0(n.mwf), hi=gi*z0(n.base), hf=gf*z0(n.base);
-    const mm=[], mn=[]; if(!(mc.ba>0)) mm.push(["bad","falta la profundidad base del mud cap. Ingresar una profundidad TVD mayor que cero."]); else if(mc.ba>mc.tv) mm.push(["bad","la profundidad base del mud cap no puede ser mayor que la profundidad total del pozo."]); else if(mc.mw==null) mm.push(["bad","el lodo actual ya da más presión que el objetivo. Revisar el MW fluido actual y el MW equivalente objetivo."]);
+    const mm=[], mn=[]; if(!(mc.ba>0)) mm.push(["bad","falta la profundidad base del mud cap. Ingresar una profundidad TVD mayor que cero."]); else if(mc.ba>mc.tv) mm.push(["bad","la profundidad base del mud cap no puede ser mayor que la profundidad total del pozo."]); else if(mc.mw==null&&z0(S.mc.mw)>0&&z0(S.mc.obj)>0) mm.push(["bad","el lodo actual ya da más presión que el objetivo. Revisar el MW fluido actual y el MW equivalente objetivo."]);
     if(!(z0(S.mc.mw)>0)||!(z0(S.mc.obj)>0)) mm.push(["bad","en Mud cap falta el MW fluido actual o el MW equivalente objetivo."]);
     if(mc.mw!=null){ if(mc.mw>20) mm.push(["bad",`el mud cap necesitaría ${f(mc.mw,1)} ppg, un peso que no se puede preparar. Ingresar una profundidad base del mud cap más profunda.`]); else if(mc.mw<8.33) mm.push(["warn","el MW del mud cap sale menor que el del agua (8.33 ppg)."]); }
     if(!(z0(n.base)>0)) mn.push(["warn","en Prueba negativa falta la base del fluido para la prueba."]);
     if(!(z0(n.mwi)>0)||!(z0(n.mwf)>0)) mn.push(["bad","en Prueba negativa falta el MW inicial o el MW final de prueba."]);
     if(z0(n.mwi)>0&&z0(n.mwf)>0&&hi-hf<0) mn.push(["warn","en Prueba negativa el MW final es mayor que el MW inicial; no hay diferencial negativo."]);
     post.push(()=>{ fillKeep($("maaspOut"),outMaasp()); const e=$("mcmwn"); if(e) e.innerHTML=z0(S.mw)>0&&z0(S.mc.mw)!==z0(S.mw)?`MW de Pozo y sarta: ${U(z0(S.mw),2,"ppg")}. <button type="button" class="lnk act" data-a="mcmw">Usar este valor</button>`:""; });
-    const poBad=num(S.mc.tvd)<0||num(S.mc.obj)<0, ngB=num(n.base)<0, niB=num(n.mwi)<0, nfB=num(n.mwf)<0, NNG="No se calcula: hay valores negativos. Ver el aviso de arriba.";
-    if(poBad||num(S.mc.base)<0||num(S.mc.mw)<0) mm.push(["bad","en Mud cap hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]); if(ngB||niB||nfB) mn.push(["bad","en Prueba negativa hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]);
+    const poBad=num(S.mc.tvd)<0||num(S.mc.obj)<0, ngB=num(n.base)<0||!(z0(n.base)>0), niB=num(n.mwi)<0||!(z0(n.mwi)>0), nfB=num(n.mwf)<0||!(z0(n.mwf)>0), NNG="No se calcula: falta un dato o hay un valor negativo. Ver el aviso de arriba.", sube=!(ngB||niB||nfB)&&hi-hf<0;
+    if(poBad||num(S.mc.base)<0||num(S.mc.mw)<0) mm.push(["bad","en Mud cap hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]); if([n.base,n.mwi,n.mwf].some(v=>num(v)<0)) mn.push(["bad","en Prueba negativa hay valores negativos. Los campos con borde rojo deben ser cero o mayores."]);
     { const x=maasp(S), xs=maaspSt(x), p=[]; if(x.ok) p.push(`MAASP ${U(x.maasp,0,"psi")}`); if(mc.mw!=null) p.push(`MW mud cap ${U(mc.mw,2,"ppg")}`); if(!(ngB||niB||nfB)) p.push(`Prueba negativa ${U(hi-hf,0,"psi")}`);
       if(p.length) STBD={t:p.join(" · "),ch:xs?stChip(xs[0],xs[1]):""}; }
     const ok=mc.mw!=null, nb=z0(n.base), falta="No se puede calcular con estos datos. Ver el aviso de arriba.", PH="Presión hidrostática (psi) = 0.052 × MW (ppg) × profundidad vertical, TVD (ft). MW es el peso del lodo.";
     h+=`<div class="duo"><div class="mcw o2">${msgs(mm)}<div class="card stt"><h2>Resultado</h2><div class="tiles">
       ${tile(ok?U(mc.mw,2,"ppg"):"—","MW del mud cap",ok?`Peso del lodo del mud cap, de superficie a ${U(mc.ba,0,"ft")} TVD.`:falta,true)}
-      ${tile(poBad?"—":U(mc.po,0,"psi"),"Presión Objetivo",poBad?NNG:`La que dan ${U(z0(S.mc.obj),2,"ppg")} a ${U(mc.tv,0,"ft")} TVD, en el fondo.`)}
-      ${tile(mc.pl==null||!(mc.ba>0)?"—":U(mc.pl,0,"psi"),"Presión tramo inferior con MW del lodo",mc.pl==null||!(mc.ba>0)?falta:`Fluido actual de ${U(z0(S.mc.mw),2,"ppg")} debajo del mud cap, de ${U(mc.ba,0,"ft")} a ${U(mc.tv,0,"ft")} TVD (${U(mc.tv-mc.ba,0,"ft")}).`)}
+      ${tile(poBad||!(z0(S.mc.obj)>0)?"—":U(mc.po,0,"psi"),"Presión Objetivo",poBad?NNG:!(z0(S.mc.obj)>0)?falta:`La que dan ${U(z0(S.mc.obj),2,"ppg")} a ${U(mc.tv,0,"ft")} TVD, en el fondo.`)}
+      ${tile(mc.pl==null||!(mc.ba>0)||!(z0(S.mc.mw)>0)?"—":U(mc.pl,0,"psi"),"Presión tramo inferior con MW del lodo",mc.pl==null||!(mc.ba>0)||!(z0(S.mc.mw)>0)?falta:`Fluido actual de ${U(z0(S.mc.mw),2,"ppg")} debajo del mud cap, de ${U(mc.ba,0,"ft")} a ${U(mc.tv,0,"ft")} TVD (${U(mc.tv-mc.ba,0,"ft")}).`)}
       ${tile(ok?U(mc.pc,0,"psi"):"—","Presión mud cap",ok?`Presión Objetivo − Presión tramo inferior: lo que debe dar la columna del mud cap, de superficie a ${U(mc.ba,0,"ft")} TVD.`:falta)}</div>${mcSvg(mc)}</div>
       <div class="card"><h2>Detalle</h2>${how([PH,["Presión Objetivo = 0.052 × MW equivalente objetivo × profundidad total del pozo",`= 0.052 × ${f(z0(S.mc.obj),2)} × ${f(mc.tv,0)} = ${poBad?"—":U(mc.po,0,"psi")}`],
         ["Presión tramo inferior con MW del lodo = 0.052 × MW fluido actual × (profundidad total − profundidad base del mud cap)",`= 0.052 × ${f(z0(S.mc.mw),2)} × ${f(mc.tv-mc.ba,0)} = ${mc.pl==null?"—":U(mc.pl,0,"psi")}`],
         ["Presión mud cap = Presión Objetivo − Presión tramo inferior con MW del lodo",`= ${f(mc.po,0)} − ${f(mc.pl,0)} = ${ok?U(mc.pc,0,"psi"):"—"}`],
         ["MW del mud cap = Presión mud cap ÷ (0.052 × profundidad base del mud cap)",`= ${f(mc.pc,0)} ÷ (0.052 × ${f(mc.ba,0)}) = ${ok?U(mc.mw,2,"ppg"):"—"}`]],"","f-mc-mw")}</div></div>
     <div class="mcw o4">${msgs(mn)}<div class="card stt"><h2>Resultado</h2><div class="tiles">
-      ${tile(ngB||niB||nfB?"—":U(hi-hf,0,"psi"),"Diferencial hidrostático",ngB||niB||nfB?NNG:`Hidrostática que se pierde al cambiar ${U(z0(n.mwi),2,"ppg")} por ${U(z0(n.mwf),2,"ppg")} de superficie a ${U(nb,0,"ft")} TVD. Es la contrapresión en el choke al finalizar el desplazamiento.`,true)}
+      ${tile(ngB||niB||nfB?"—":U(hi-hf,0,"psi"),"Diferencial hidrostático",ngB||niB||nfB?NNG:sube?`El fluido final pesa más que el inicial: la hidrostática sube ${U(hf-hi,0,"psi")} a ${U(nb,0,"ft")} TVD. No es una prueba negativa.`:`Hidrostática que se pierde al cambiar ${U(z0(n.mwi),2,"ppg")} por ${U(z0(n.mwf),2,"ppg")} de superficie a ${U(nb,0,"ft")} TVD. Si se mantiene la misma presión en la base, es la contrapresión que queda en el choke al terminar el desplazamiento (estática, sin fricción).`,true,sube?stChip("warn","No es negativa"):"")}
       ${tile(ngB||niB?"—":U(hi,0,"psi"),"Hidrostática con el fluido inicial",ngB||niB?NNG:`${U(z0(n.mwi),2,"ppg")} × 0.052 × ${U(nb,0,"ft")} TVD.`)}
       ${tile(ngB||nfB?"—":U(hf,0,"psi"),"Hidrostática con el fluido final",ngB||nfB?NNG:`${U(z0(n.mwf),2,"ppg")} × 0.052 × ${U(nb,0,"ft")} TVD.`)}</div></div>
       <div class="card"><h2>Detalle</h2>${how([PH,["Diferencial hidrostático = hidrostática inicial − hidrostática final",`= ${ngB||niB?"—":f(hi,0)} − ${ngB||nfB?"—":f(hf,0)} = ${ngB||niB||nfB?"—":U(hi-hf,0,"psi")}`]],"","f-neg")}</div></div></div>`;
@@ -3909,7 +3934,7 @@ function fillKeep(el,html){ if(!el) return; const op={}; el.querySelectorAll("de
 /* deja coherentes el caudal total y los spm de cada bomba según el dato que manda (el último que se escribió) */
 function syncFlow(s){
   const ps=pumpList(s);
-  if(ps.length===1){ if(s.flowBy==="spm"&&z0(s.pump.spm)>0) s.gpm=pumpSet(s).gpm; else { s.flowBy="gpm"; s.pump.spm=null; } return; }
+  if(ps.length===1){ if(s.flowBy==="spm"&&s.pump.spm!=null&&s.pump.spm!==""&&z0(s.pump.spm)>=0) s.gpm=pumpSet(s).gpm; else { s.flowBy="gpm"; s.pump.spm=null; } return; }   /* 0 spm es bomba parada: caudal 0, no el caudal de antes */
   const on=ps.filter(p=>p.on!==false);
   if(s.flowBy==="spm"){ s.gpm=pumpSet(s).gpm; return; }
   const g=Math.max(0,z0(s.gpm)), q=pumpSet(s).gpm;
@@ -3987,8 +4012,8 @@ function outBomba(X){
   const pMin=u1.filter(u=>u.pMaxPotencia!=null).sort((a,b)=>a.pMaxPotencia-b.pMaxPotencia)[0], porPot=pMin?(multi?`de la bomba ${pMin.n} a sus ${U(pMin.gpm,0,"gpm")}`:`a ${U(gpm,0,"gpm")}`):"";
   const sinHhp=u1.filter(u=>u.hhpMax==null).map(u=>u.n), deSin=!multi||!sinHhp.length?"":sinHhp.length===1?` de la bomba ${sinHhp[0]}`:` de las bombas ${sinHhp.slice(0,-1).join(", ")} y ${sinHhp[sinHhp.length-1]}`;
   const lt2=tile(lim.pMax==null?"—":U(lim.pMax,0,"psi"),"Presión máxima al caudal de hoy",lim.pMax==null?"Falta la presión máxima de la camisa o la potencia hidráulica máxima.":pc.length&&pp.length?`La menor entre la presión máxima de la camisa (${U(mnA(pc),0,"psi")}) y la que permite la potencia ${porPot} (${U(mnA(pp),0,"psi")}).`:pc.length?`Presión máxima de la camisa${multi?" (la menor de las bombas en uso)":""}. Falta la potencia hidráulica máxima para compararla.`:`La que permite la potencia hidráulica máxima ${porPot}. Falta la presión máxima de la camisa.`,false,stChip(PST.p,PST.p&&{ok:"Presión dentro del límite",warn:"Presión cerca del límite",bad:"Presión pasa el límite"}[PST.p]));
-  const lt3=tile(lim.qMax==null?"—":U(lim.qMax,0,"gpm"),"Caudal máximo a la presión de hoy",lim.qMax==null?(sp==null?"Falta la presión de bombeo actual.":`Falta la potencia hidráulica máxima${deSin}.`):`Caudal que permite la potencia hidráulica máxima a ${U(sp,0,"psi")}${u1.some(u=>u.qSpm!=null&&u.qMax>=u.qSpm-1e-9)?", sin pasar de los spm nominales":""}.${multi?" Suma de las bombas en uso.":""}`,false,stChip(PST.q,PST.q&&{ok:"Caudal dentro del límite",warn:"Caudal cerca del límite",bad:"Caudal pasa el límite"}[PST.q]));
-  const rated=lim.pumps.filter(u=>u.pHP!=null).map(u=>`<p class="ln">${multi?`Bomba ${u.n}: a`:"A"} los spm nominales (${U(u.spmr,0,"spm")}, ${U(u.qR,0,"gpm")} con 100 % de eficiencia), la potencia hidráulica máxima permite <b>${U(u.pHP,0,"psi")}</b>.</p>`).join("");
+  const lt3=tile(lim.qMax==null?"—":U(lim.qMax,0,"gpm"),"Caudal máximo a la presión de hoy",lim.qMax==null?(sp==null?"Falta la presión de bombeo actual.":`Falta la potencia hidráulica máxima${deSin}.`):`Caudal que permite la potencia hidráulica máxima a ${U(sp,0,"psi")}${u1.some(u=>u.qSpm!=null&&u.qMax>=u.qSpm-1e-9)?", sin pasar de los spm nominales":""}.${multi?" Suma de las bombas en uso.":""}`,false,stChip(PST.q,PST.q&&(PST.qT||{ok:"Caudal dentro del límite",warn:"Caudal cerca del límite",bad:"Caudal pasa el límite"}[PST.q])));
+  const rated=lim.pumps.filter(u=>u.pHP!=null).map(u=>`<p class="ln">${multi?`Bomba ${u.n}: a`:"A"} los spm nominales (${U(u.spmr,0,"spm")}, ${U(u.qR,0,"gpm")} ${[S.pump,S.pump2,S.pump3][u.n-1]&&[S.pump,S.pump2,S.pump3][u.n-1].manual?"con el desplazamiento ingresado a mano":"con 100 % de eficiencia"}), la potencia hidráulica máxima permite <b>${U(u.pHP,0,"psi")}</b>.</p>`).join("");
   const limF=`<div class="fields">${opt("Presión de bombeo actual","spp","psi","Presión en el standpipe al caudal de trabajo.")}</div>`+list.map((q,i)=>{ const k=i?"pump"+(i+1):"pump", de=multi?` de la bomba ${i+1}`:""; return `${multi?`<p class="sbh">Bomba ${i+1}</p>`:""}<div class="fields${multi?"":" mt"}">${opt("Presión máxima con esta camisa"+de,k+".pmax","psi",i?"":"De la placa o la tabla del fabricante para el diámetro de camisa instalado.","half")}${opt("Potencia hidráulica máxima"+de,k+".hhp","HHP",i?"":`Potencia de placa × eficiencia mecánica, cerca de 0.90. Para una bomba de ${nw("1 600 HP")}: unos ${nw("1 440 HHP")}.`,"half")}${opt("Potencia de placa"+de,k+".hp","HP",i?"":"Solo si no se conoce la potencia hidráulica: se toma el 90 %.","half")}${opt("Strokes por minuto nominales"+de,k+".spmr","spm",i?"":"Velocidad máxima de la bomba según el fabricante.","half")}</div>`; }).join("");
   const limits=det("Límites de la bomba (opcional)",`<p class="note" style="margin-top:0">Compara la presión y la potencia de trabajo con los límites del fabricante para la camisa instalada.</p><h3>Datos</h3>${limF}<h3>Resultado</h3>${sp==null?`${missCard("Falta la presión de bombeo actual.","Ingresar la presión de bombeo","i-spp")}<div class="tiles mt">${lt2}</div>`:`<div class="tiles">${lt1}${lt2}${lt3}</div>`}${rated}`,has);
   /* detalle */
@@ -3996,7 +4021,11 @@ function outBomba(X){
   const each=multi?det("Cada bomba",`<div class="scroll"><table class="stk"><thead><tr><th>Bomba</th>${L.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${ps.pumps.map(u=>`<tr><td>Bomba ${u.n}</td><td data-l="${L[0]}" class="tx">${u.on?"sí":"no"}</td><td data-l="${L[1]}">${f(u.out,4)}</td><td data-l="${L[2]}">${u.on?f(u.spm,1):"—"}</td><td data-l="${L[3]}">${u.on?f(u.gpm,0):"—"}</td><td data-l="${L[4]}">${u.on?f(u.bpm,2):"—"}</td><td data-l="${L[5]}">${u.on&&ps.spm>0?f(u.spm/ps.spm*100,1):"—"}</td></tr>`).join("")}</tbody></table></div>
     ${tots([["Desplazamiento combinado",U(ps.out,4,"bbl/stk")],["Strokes por minuto totales",U(ps.spm,1,"spm")],["Caudal total",`${U(ps.gpm,0,"gpm")} · ${U(ps.bpm,2,"bbl/min")}`]])}<p class="note">Parte de los strokes: de cada 100 strokes de la suma, cuántos cuenta esa bomba.</p>`,X.desk):"";
   const rods=lim.pumps.map((u,i)=>({u,q:list[i]})).filter(x=>x.u.rod!=null), LR=["Presión máxima (psi)"];
-  const otras=rods.length?det("Presión máxima con otras camisas",rods.map(({u,q})=>{ const D=z0(q.liner), ds=[D-1,D-0.5,D,D+0.5,D+1].filter(d=>d>0); return `<p class="note" style="margin-top:0">${multi?`Bomba ${u.n}: con`:"Con"} ${U(u.pMaxCamisa,0,"psi")} en camisa de ${Ud(D)}, la carga en la varilla es ${U(u.rod,0,"lb")}. Con la misma carga:</p><div class="scroll"><table class="kv rep"><thead><tr><th>Diámetro de camisa (in)</th><th>${LR[0]}</th></tr></thead><tbody>${ds.map(d=>`<tr${d===D?' class="hl"':""}><td>${f(d,2)}</td><td>${f(rodPressure(u.rod,d),0)}</td></tr>`).join("")}</tbody></table></div>`; }).join("")+`<p class="note">Aproximado: el fabricante también limita la presión por el cuerpo de la bomba. Verificar con su tabla.</p>`):"";
+  /* otras camisas: si el modelo está en el catálogo, sus camisas usan la presión de fábrica y las demás no pasan del límite del cuerpo (la mayor presión de su tabla) */
+  const otras=rods.length?det("Presión máxima con otras camisas",rods.map(({u,q})=>{ const D=z0(q.liner), ds=[D-1,D-0.5,D,D+0.5,D+1].filter(d=>d>0), c=pcat(q.cat), body=c?(z0(c.fe)>0?z0(c.fe):Math.max(...c.ln.map(x=>x[1]))):null;
+    const val=d=>{ const h=c&&c.ln.find(x=>Math.abs(x[0]-d)<1e-6); if(h) return [h[1],"tabla de fábrica"]; const r=rodPressure(u.rod,d); return body!=null&&r>body?[body,"límite del cuerpo"]:[r,"carga en la varilla"]; };
+    return `<p class="note" style="margin-top:0">${multi?`Bomba ${u.n}: con`:"Con"} ${U(u.pMaxCamisa,0,"psi")} en camisa de ${Ud(D)}, la carga en la varilla es ${U(u.rod,0,"lb")}.</p><div class="scroll"><table class="kv rep"><thead><tr><th>Diámetro de camisa (in)</th><th>${LR[0]}</th><th>Sale de</th></tr></thead><tbody>${ds.map(d=>{ const [v,o]=val(d); return `<tr${d===D?' class="hl"':""}><td>${f(d,2)}</td><td>${f(v,0)}</td><td>${o}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="note">${c?`Las camisas de la tabla de fábrica de la ${esc(c.mk)} ${esc(c.mo)} usan su presión. Las demás se calculan con la misma carga en la varilla, sin pasar del límite del cuerpo de la bomba (${U(body,0,"psi")}, de fábrica).`:`Calculado con la misma carga en la varilla. El fabricante también limita la presión por el cuerpo de la bomba y aquí no se conoce: verificar con su tabla antes de usar una camisa más pequeña.`}</p>`; }).join("")):"";
   /* una línea de desplazamiento por cada bomba en uso (con una sola bomba, la suya) */
   const dl=(q,nq)=>{ const eq=z0(q.eff), efq=String(+(eq/100).toFixed(4)), epq=U(eq,Math.abs(eq-Math.round(eq))<0.005?0:1,"%"), de=multi?` ${nq}`:"";
     return q.manual?`El desplazamiento de la bomba${de} se ingresó a mano: ${U(pumpOut(q),4,"bbl/stk")}.`
@@ -4055,7 +4084,7 @@ function outViaje(X){
   if(ts.recortado) mm.push(["warn",`la hoja tiene más de 60 renglones. Aumentar “${nCada}” para ver todo el viaje.`]);
   if(ts.desfase){ const d=ts.desfase, ws=w=>out?(w?"mojada":"seca"):(w?"con flotador":"abierta"), dif=[];
     if(Math.abs(d.L-L)>1e-6||d.n!==n) dif.push(`${cadaN(d.n)} de ${f(d.L,0)} ft`); if(Math.abs(d.B-ts.B)>0.5) dif.push(`con la broca a ${f(d.B,0)} ft`);
-    if(d.w!=null&&d.w!==wet) dif.push(`con la tubería ${ws(d.w)} (ahora ${ws(wet)})`); else if(d.T!=null&&Math.abs(d.T-ts.total)>0.05) dif.push(`con otra sarta o pesos por pie (teórico total ${U(d.T,1,"bbl")}; ahora ${U(ts.total,1,"bbl")})`);
+    if(d.w!=null&&d.w!==wet) dif.push(`con la tubería ${ws(d.w)} (ahora ${ws(wet)})`); else if(d.T!=null&&Math.abs(d.T-ts.total)>0.05) dif.push(`con otra sarta o pesos por pie (teórico total ${U(d.T,1,"bbl")}; ahora ${U(ts.total,1,"bbl")})`); else if(d.Q!=null&&ts.firma!=null&&Math.abs(d.Q-ts.firma)>0.05) dif.push("con la sarta en otro orden o con otras longitudes (el total es el mismo, pero cada renglón pide otro volumen)");
     mm.push(["warn",`los ${ll}s reales se anotaron ${dif.join(", ")||"con otros datos"}. Con los datos de ahora no se calculan diferencias: el teórico cambió y saldrían diferencias que no existen. Volver a esos datos o usar “Borrar los ${ll}s reales”.`]); }
   const tolB=tripTol(t), rowBad=ts.filas.filter(r=>r.dif!=null&&Math.abs(r.dif)>tolB);
   if(ts.difCon!=null&&Math.abs(ts.difCon)>tolB){ const less=ts.difCon<0, v=f(Math.abs(ts.difCon),1);
@@ -4119,14 +4148,15 @@ function outViaje(X){
     /* píldora pesada */
     const sm=[]; if(mw>0&&!sg.byV&&z0(t.slugMW)<=mw) sm.push(["bad",`el peso de la píldora pesada debe ser mayor que el peso del lodo (${f(mw,2)} ppg).`]);
     if(sg.ok&&sg.byV&&sg.mw>18) sm.push(["warn",`la píldora pesada saldría de ${f(sg.mw,1)} ppg. Usar más volumen o menos longitud seca.`]);
-    if(sg.ok&&sg.cabe===false) sm.push(["warn",`la píldora ocuparía ${f(sg.largo,0)} ft, más que los ${f(sg.top.c.len,0)} ft de ${sg.top.herramienta}. ${sg.byV?"Usar menos volumen de píldora.":"Usar una píldora más pesada."}`]);
+    if(sg.ok&&sg.cabe===false) sm.push(["warn",`la píldora llegaría hasta ${f(sg.fondo,0)} ft dentro de la sarta, más que los ${f(ts.B,0)} ft hasta la broca. ${sg.byV?"Usar menos volumen de píldora.":"Usar una píldora más pesada."}`]);
+    else if(sg.ok&&sg.partes.length>1) sm.push(["info",`la píldora queda de ${f(sg.seco,0)} a ${f(sg.fondo,0)} ft dentro de la sarta: ${sg.partes.map(p=>`${f(p.largo,0)} ft en ${p.herramienta}`).join(" y ")}. El volumen ya cuenta la capacidad de cada tramo.`]);
     const SF=mw>0?"No se calcula con estos datos. Ver el aviso.":"Falta el peso del lodo (MW). Ingresarlo en Pozo y sarta.";
     h+=`<div class="card solo">${det("Píldora pesada para sacar seca",`<p class="note" style="margin-top:0">Calcula la píldora pesada que baja el nivel dentro de la tubería para que salga seca.</p><h3>Datos</h3>
     <div class="fields">${fld("Longitud de tubería seca deseada","trip.slugLen","ft","Cuánto debe bajar el nivel dentro de la tubería. Usual: 2 a 3 paradas. Es la parte de arriba de la sarta, que normalmente es vertical: ahí MD = TVD, por eso sirve para la presión.")}<div class="f sgf"><span>Se conoce</span>${segB("slby",sg.byV?"vol":"mw",[["mw","El peso de la píldora"],["vol","El volumen de la píldora"]],"Se conoce")}</div>
     ${sg.byV?fld("Volumen de la píldora pesada","trip.slugVol","bbl"):fld("Peso de la píldora pesada","trip.slugMW","ppg","Usual: 1.5 a 2 ppg más que el lodo.")}</div>${sm.length?`<div style="margin-top:12px">${msgs(sm)}</div>`:""}<h3>Resultado</h3>
     ${!sg.ok&&!(mw>0)?missCard("Falta el peso del lodo (MW).","Ingresar el MW en Pozo y sarta","i-mw","pozo")+"<div hidden>":""}<div class="tiles">${sg.byV?tile(sg.ok?U(sg.mw,2,"ppg"):"—","Peso de la píldora pesada",sg.ok?`Para dejar ${U(sg.seco,0,"ft")} secos con ${U(sg.vol,1,"bbl")} de píldora sobre lodo de ${U(mw,2,"ppg")}.`:SF,true):tile(sg.ok?U(sg.vol,1,"bbl"):"—","Volumen de píldora pesada",sg.ok?`Para dejar ${U(sg.seco,0,"ft")} de ${esc(sg.top.herramienta)} secos con píldora de ${U(sg.mw,2,"ppg")} sobre lodo de ${U(mw,2,"ppg")}.`:SF,true)}
     ${tile(sg.ok?U(sg.retorno,1,"bbl"):"—","Retorno adicional al bombear la píldora",sg.ok?`Lodo que sale de más por la línea de flujo mientras la píldora se acomoda: el volumen de los ${U(sg.seco,0,"ft")} de tubería que quedan vacíos. Retorno total: ${U(sg.retTotal,1,"bbl")}.`:SF)}
-    ${tile(sg.ok?U(sg.largo,0,"ft"):"—","Longitud de la píldora dentro de la tubería",sg.ok?`Con capacidad interna de ${U(sg.cap,4,"bbl/ft")}.${sg.stk!=null?` Strokes para bombearla: ${U(sg.stk,0,"stk")}.`:""}`:SF)}</div>${!sg.ok&&!(mw>0)?"</div>":""}`,false)}</div>`;
+    ${tile(sg.ok?U(sg.largo,0,"ft"):"—","Longitud de la píldora dentro de la tubería",sg.ok?`${sg.partes.length>1?`De ${U(sg.seco,0,"ft")} a ${U(sg.fondo,0,"ft")}: ${sg.partes.map(p=>`${U(p.largo,0,"ft")} de ${esc(p.herramienta)} (${f(p.cap,4)} bbl/ft)`).join(" + ")}.`:`Con capacidad interna de ${U(sg.cap,4,"bbl/ft")}.`}${sg.stk!=null?` Strokes para bombearla: ${U(sg.stk,0,"stk")}.`:""}`:SF)}</div>${!sg.ok&&!(mw>0)?"</div>":""}`,false)}</div>`;
   }
   /* detalle */
   const D=["Peso por pie (lb/ft)","Acero (bbl/ft)","Capacidad interna (bbl/ft)","Punta cerrada (bbl/ft)",out?"Por parada, seca (bbl)":"Por parada, abierta (bbl)",out?"Por parada, mojada (bbl)":"Por parada, con flotador (bbl)","Longitud (ft)"];
@@ -4140,10 +4170,10 @@ function outViaje(X){
     ${how([["Desplazamiento del acero (bbl/ft) = peso por pie (lb/ft) ÷ 2747, cuando hay peso de ficha. Sin peso de ficha = (OD² − ID²) ÷ 1029.4",`${nm}: ${fs.ficha?`${f(fs.ppf,2)} ÷ 2747`:`(${f(fs.c.od,3)}² − ${f(fs.c.id,3)}²) ÷ 1029.4`} = ${U(fs.acero,5,"bbl/ft")}`],
       ["Desplazamiento con punta cerrada (bbl/ft) = desplazamiento del acero + capacidad interna",`= ${f(fs.acero,5)} + ${f(fs.cap,5)} = ${U(fs.cerrado,5,"bbl/ft")}`],
       [`${Ll} por parada = desplazamiento por pie × longitud de la parada`,`= ${f(fs.d,5)} × ${f(L,0)} = ${U(ts.porParada,2,"bbl")}`]
-      ].concat(out?[["Caída de nivel = volumen que sale ÷ (capacidad del casing − desplazamiento de lo que queda arriba). Al sacar, la sarta sube: arriba queda la herramienta siguiente, no la que salió. Si sale mojada se usa la punta cerrada. Si ya no queda tubería: volumen ÷ capacidad del casing. Se calcula para cada vez que se llena y se muestra la peor",cur.peor&&cur.peor.V!=null?`lo peor, al sacar ${cur.peor.sale.map(x=>esc(x)).join(" + ")}: ${f(cur.peor.V,3)} ÷ (${f(tl.capCasing,5)} − ${f(cur.peor.dTop||0,5)}${cur.peor.arriba?` de ${esc(cur.peor.arriba)}`:""}) = ${U(cur.caidaN,1,"ft")}`:"—"],
+      ].concat(out?[["Caída de nivel = volumen que sale ÷ (capacidad del pozo − desplazamiento de lo que queda arriba), tramo por tramo: si el nivel pasa a otra herramienta o baja de una zapata, cambia el espacio. Al sacar, la sarta sube: arriba queda la herramienta siguiente, no la que salió. Si sale mojada se usa la punta cerrada. Si ya no queda tubería: volumen ÷ capacidad del casing. Se calcula para cada vez que se llena y se muestra la peor",cur.peor&&cur.peor.V!=null?(cur.peor.pasos.length<=1?`lo peor, al sacar ${cur.peor.sale.map(x=>esc(x)).join(" + ")}: ${f(cur.peor.V,3)} ÷ ${f(cur.peor.pasos.length?cur.peor.pasos[0].a:tl.capCasing,5)}${cur.peor.arriba?` (casing − ${esc(cur.peor.arriba)})`:""} = ${U(cur.caidaN,1,"ft")}`:`lo peor, al sacar ${cur.peor.sale.map(x=>esc(x)).join(" + ")}: salen ${U(cur.peor.V,3,"bbl")}, que bajan el nivel por tramos de espacio distinto: ${cur.peor.pasos.map(p=>`${f(p.v,3)} ÷ ${f(p.a,5)} = ${f(p.l,1)} ft ${p.herramienta?`junto a ${esc(p.herramienta)}`:"sin tubería"}`).join("; ")}. Total ${U(cur.caidaN,1,"ft")}`):"—"],
       ["Pérdida de hidrostática = caída de nivel × 0.052 × peso del lodo",`= ${f(cur.caidaN,1)} × 0.052 × ${f(mw,2)} = ${cur.psiN==null?"—":U(cur.psiN,1,"psi")}`],
-      "Píldora pesada: su peso de más dentro de la tubería empuja el nivel hacia abajo hasta equilibrarse con el anular. Longitud de la píldora = peso del lodo × longitud seca ÷ (peso de la píldora − peso del lodo); volumen = longitud × capacidad interna.",
-      "Retorno adicional = (peso de la píldora ÷ peso del lodo − 1) × volumen de la píldora.",
+      "Píldora pesada: su peso de más dentro de la tubería empuja el nivel hacia abajo hasta equilibrarse con el anular. Longitud de la píldora = peso del lodo × longitud seca ÷ (peso de la píldora − peso del lodo); volumen = longitud × capacidad interna de cada tramo que ocupa.",
+      "Retorno adicional = lo que se vacía la tubería seca: longitud seca × capacidad interna.",
       "Metiendo con flotador: llenado de la tubería = capacidad interna × longitud que entró."]:wet?["Metiendo con flotador: llenado de la tubería = capacidad interna × longitud que entró."]:[]),out?"Supuestos: pozo lleno al empezar; nivel tomado como profundidad vertical; sin tool joints si no hay peso de ficha.":"Supuestos: pozo lleno al empezar; sin tool joints si no hay peso de ficha.","g-viaje")}</div>`;
   return h;
 }
@@ -4159,6 +4189,7 @@ function outCortes(X){
   if(k.conc!=null&&k.conc>5){ mm.push(["warn",`la concentración de cortes en el anular es ${f(k.conc,1)} %, mayor que el límite usual de 5 %. Subir el caudal o bajar la ROP.`]); if(k.ropMax!=null) mm.push(["info",`para no pasar de 5 % de cortes a ${f(gpm,0)} gpm, la ROP máxima es ${f(k.ropMax,0)} ft/h.`]); }
   if(!k.trOk) mm.push(["bad","la relación de transporte debe ser mayor que 0 y máximo 1."]);
   if(!k.porOk) mm.push(["bad","la porosidad de la roca va en porcentaje, entre 0 y 60."]);
+  if(k.lenBad) mm.push(["bad","la longitud perforada debe ser mayor que cero. Para usar todo el hueco abierto, dejar el campo vacío."]);
   if(!k.largoPorDefecto&&k.largo>z0(S.depth)) mm.push(["warn",`la longitud perforada (${f(k.largo,0)} ft) es mayor que la profundidad del pozo (${f(z0(S.depth),0)} ft).`]);
   if(k.sg<2||k.sg>3) mm.push(["warn","la densidad de los cortes está fuera de lo usual (2.0 a 3.0 SG)."]);
   if(k.largoPorDefecto&&!(k.largo>0)) mm.push(["info","no hay hueco abierto. Ingresar la longitud perforada."]);
@@ -4168,7 +4199,7 @@ function outCortes(X){
   const lag=!c0?`Lag time de los cortes, de la broca a superficie: <b>—</b>. ${NOPUMP}`:!k.trOk?`Lag time de los cortes, de la broca a superficie: <b>—</b>. ${NV}`
     :`Lag time de los cortes, de la broca a superficie: <b>${U(k.stkLag,0,"stk")}${q0?` · ${U(k.minLag,1,"min")}</b> a ${U(gpm,0,"gpm")}`:"</b>"}${k.tr<1?`; los cortes tardan más que el lodo (${U(r.stkBU,0,"stk")}) porque la relación de transporte es ${f(k.tr,2)}`:""}.${q0?"":" Falta el caudal en la página Bomba para calcular los minutos."}`;
   const lagS=c0&&k.trOk?`Lag time de los cortes, de la broca a superficie: <b>${U(k.stkLag,0,"stk")}${q0?` · ${U(k.minLag,1,"min")}`:""}</b>.${q0?"":" Falta el caudal en la página Bomba para calcular los minutos."}`:lag;
-  const T=[["Hueco (in)",hTxt(),fd(k.hueco)],["Longitud perforada (ft)",k.largoPorDefecto?"todo el hueco abierto":"",f(k.largo,0)],["Capacidad del hueco sin tubería (bbl/ft)","hueco² ÷ 1029.4",f(k.capHueco,4)],["Volumen de cortes generados (bbl)",k.por>0?`descontando ${f(k.por*100,0)} % de porosidad`:"",f(k.vol,1),1],["Peso de los cortes (lb)",`con ${f(k.sg,2)} SG`,f(k.lb,0)],["ROP (ft/h)","",f(rop,0)],["Cortes generados por hora (bbl/h)","",f(k.volHora,1)],["Caudal de cortes (gpm)","cortes generados por hora × 42 ÷ 60",f(k.qcGpm,2)],["Rata de bombeo (bbl/min)","",f(gpm/42,2)],["Concentración de cortes en el anular (%)",`relación de transporte ${f(k.tr,2)}`,f(k.conc,2),1],["Concentración con la fórmula de los manuales (%)","ROP × hueco² × (1 − porosidad) ÷ (14.71 × relación de transporte × caudal)",f(k.concLibro,2)],["Volumen anular, de la broca a superficie (bbl)","",f(r.vAnn,1)],["Cortes dentro del anular en un momento dado (bbl)","cortes por hora × lag time",f(k.enAnular,1)],["Peso promedio del lodo con cortes en el anular (ppg)","",f(k.mwAnular,2)],["Lag time de los cortes (stk · min)","",lagT?`${f(k.stkLag,0)} · ${f(k.minLag,1)}`:"—"]];
+  const T=[["Hueco (in)",hTxt(),fd(k.hueco)],["Longitud perforada (ft)",k.largoPorDefecto?"todo el hueco abierto":"",f(k.largo,0)],["Capacidad del hueco sin tubería (bbl/ft)","hueco² ÷ 1029.4",f(k.capHueco,4)],["Volumen de cortes generados (bbl)",k.por>0?`descontando ${f(k.por*100,0)} % de porosidad`:"",f(k.vol,1),1],["Peso de los cortes (lb)",`con ${f(k.sg,2)} SG`,f(k.lb,0)],["ROP (ft/h)","",f(rop,0)],["Cortes generados por hora (bbl/h)","",f(k.volHora,1)],["Caudal de cortes (gpm)","cortes generados por hora × 42 ÷ 60",f(k.qcGpm,2)],["Rata de bombeo (bbl/min)","",f(gpm/42,2)],["Concentración de cortes en el anular (%)",`relación de transporte ${f(k.tr,2)}`,f(k.conc,2),1],["Concentración con la fórmula de los manuales (%)","ROP × hueco² × (1 − porosidad) ÷ (14.71 × relación de transporte × caudal)",f(k.concLibro,2)],["Volumen anular, de la broca a superficie (bbl)","",f(r.vAnn,1)],["Cortes dentro del anular en un momento dado (bbl)","concentración × volumen anular",f(k.enAnular,1)],["Peso promedio del lodo con cortes en el anular (ppg)","",f(k.mwAnular,2)],["Lag time de los cortes (stk · min)","",lagT?`${f(k.stkLag,0)} · ${f(k.minLag,1)}`:"—"]];
   return msgs(mm)+`<div class="card stt"><h2>Resultado</h2><div class="tiles">
     ${tile(k.vol==null?"—":U(k.vol,1,"bbl"),"Volumen de cortes generados",k.vol==null?NV:`En ${U(k.largo,0,"ft")} perforados · ${U(k.lb,0,"lb")}`,true)}
     ${tile(k.volHora==null?"—":U(k.volHora,1,"bbl/h"),"Cortes generados por hora",k.volHora==null?(k.porOk?NR:NV):`A ${U(rop,0,"ft/h")} · ${U(k.lbHora,0,"lb/h")}`)}
@@ -4201,7 +4232,7 @@ function lodoInp(){
   return h+`</div>`;
 }
 function outLodo(X){
-  const C=X.C, l=S.lodo, sv=systemVol(C), mw=z0(S.mw), mm=X.m.slice(), svTxt=`sarta ${f(sv.interno,1)} + anular ${f(sv.anular,1)} + línea de superficie ${f(sv.linea,1)} + tanques ${f(sv.tanques,1)} = ${U(sv.total,1,"bbl")}`;
+  const C=X.C, l=S.lodo, sv=systemVol(C), mw=z0(S.mw), mm=X.m.slice(), svTxt=`sarta ${f(sv.interno,1)} + anular ${f(sv.anular,1)}${sv.bajo>0.05?` + hueco debajo de la broca ${f(sv.bajo,1)}`:""} + línea de superficie ${f(sv.linea,1)} + tanques ${f(sv.tanques,1)} = ${U(sv.total,1,"bbl")}`;
   X.post.push(()=>{ const e=$("lodovh"); if(e) e.innerHTML=`Volumen del sistema: ${svTxt}, con hueco ${hTxt()}.`; });
   const rowSys=p=>p?["Volumen",`volumen ingresado: ${U(z0(l.vol),1,"bbl")}`,"",`${U(z0(l.vol),1,"bbl")} ingresados`]:["Volumen del sistema",`${svTxt}, con hueco ${hTxt()}`,chg("volumenes"),`sistema ${U(sv.total,1,"bbl")}`];
   const NV="No se calcula con estos datos. Ver el aviso de arriba.", volBad=w=>{ if(w.volMalo) mm.push(["bad","el volumen de lodo a tratar debe ser mayor que cero. Si queda vacío, se usa el volumen del sistema."]); else if(!(w.vol>0)) mm.push(["bad","falta el volumen de lodo. Ingresar el volumen a tratar o completar Pozo y sarta."]); };
@@ -4248,7 +4279,8 @@ function outLodo(X){
       ${how([["Líquido = volumen de lodo × (peso actual − peso deseado) ÷ (peso deseado − peso del líquido)",`= ${f(d.v0,1)} × (${f(mw,2)} − ${f(d.w2,2)}) ÷ (${f(d.w2,2)} − ${f(d.dw,2)}) = ${d.ok?U(d.vLiq,1,"bbl"):"—"}`]],"Supuestos: los volúmenes se suman sin contracción.","f-dil")}</div>`;
   } else {
     const x=mixMuds(C), by=x.by, a=l.mix;
-    if(by!=="fin"&&x.mw1>0&&x.mw2>0&&x.mw1===x.mw2) mm.push(["bad","los dos lodos pesan lo mismo: la mezcla no cambia de peso."]);
+    if(x.v1Bad||x.w1Bad) mm.push(["bad",`${x.v1Bad?"el volumen":"el peso"} del lodo 1 debe ser mayor que cero. Para usar ${x.v1Bad?"el volumen del sistema":"el MW de Pozo y sarta"}, dejar el campo vacío.`]);
+    else if(by!=="fin"&&x.mw1>0&&x.mw2>0&&x.mw1===x.mw2) mm.push(["bad","los dos lodos pesan lo mismo: la mezcla no cambia de peso."]);
     else if(by!=="fin"&&x.mw1>0&&x.mw2>0&&!((x.obj-x.mw1)*(x.mw2-x.obj)>0)) mm.push(["bad",`el peso deseado de la mezcla (${f(x.obj,2)} ppg) debe quedar entre el peso del lodo 1 (${f(x.mw1,2)} ppg) y el del lodo 2 (${f(x.mw2,2)} ppg).`]);
     else if(!x.ok) mm.push(["bad","falta el volumen o el peso de uno de los lodos."]);
     if(x.ok) STBD={t:by==="fin"?`Mezcla ${U(x.mwf,2,"ppg")} · ${U(x.vf,1,"bbl")}`:by==="obj"?`Lodo 2: ${U(x.v2,1,"bbl")} · mezcla ${U(x.vf,1,"bbl")}`:`Lodo 1: ${U(x.v1,1,"bbl")} · lodo 2: ${U(x.v2,1,"bbl")}`};
@@ -4319,9 +4351,10 @@ function outCalCsg(X){
     <div class="howw">${fxA("f-hueco")}${det("Paso a paso con el casing",`<div class="scroll"><table class="kv"><thead><tr><th>Concepto</th><th>Valor</th></tr></thead><tbody>${L.map(([a,b,v,hl])=>`<tr${hl?' class="hl"':""}><td>${a}${b?`<small>${b}</small>`:""}</td><td>${v}</td></tr>`).join("")}</tbody></table></div><p class="note">No mide el hueco que queda debajo de la zapata del casing.</p>`)}</div>`:`<div class="fxr">${fxA("f-hueco")}</div>`}</div>`;
 }
 /* aviso de strokes anotados en otra posición de la broca o del casing, con los dos botones para resolverlo */
+const secTxt = k => { const [t,sec]=String(k||"").split("|"); return t==="iny"?`Inyector, ${sec==="sup"?"superficie":"producción"}`:t==="prod"?`Productor, ${sec==="sup"?"superficie":"producción"}`:"Otro"; };
 const calOldMsg = (v,sig,quien,ok,clr) => { const Q=quien==="la broca"?"Broca":"Zapata del casing", ft=x=>`${f(x,0)} ft`;
-  return ["warn",`los strokes reales se anotaron con ${quien} en otra posición. No corresponden al pozo de ahora y el hueco no se calcula.`,
-  `<table class="cvt"><thead><tr><th></th><th>Al anotarlos</th><th>Ahora</th></tr></thead><tbody><tr><th>${Q}, MD</th><td>${ft(v.b)}</td><td>${ft(sig.b)}</td></tr><tr><th>Hueco abierto</th><td>${ft(v.o)}</td><td>${ft(sig.o)}</td></tr></tbody></table>
+  return ["warn",`los strokes reales se anotaron con ${quien} en otra posición o con otro pozo. No corresponden al pozo de ahora y el hueco no se calcula.`,
+  `<table class="cvt"><thead><tr><th></th><th>Al anotarlos</th><th>Ahora</th></tr></thead><tbody><tr><th>${Q}, MD</th><td>${ft(v.b)}</td><td>${ft(sig.b)}</td></tr><tr><th>Hueco abierto</th><td>${ft(v.o)}</td><td>${ft(sig.o)}</td></tr>${v.h!=null&&Math.abs(v.h-sig.h)>1e-6?`<tr><th>Hueco teórico</th><td>${fd(v.h)} in</td><td>${fd(sig.h)} in</td></tr>`:""}${v.k!=null&&v.k!==sig.k?`<tr><th>Pozo y sección</th><td>${secTxt(v.k)}</td><td>${secTxt(sig.k)}</td></tr>`:""}</tbody></table>
   <p class="cvp">Si se contaron así como está ahora, confirmarlos. Si no, borrarlos y anotar el conteo nuevo.</p>
   <div class="cvb"><button type="button" data-a="${ok}">Son de ahora</button><button type="button" class="danger" data-a="${clr}">Borrar strokes</button></div>`]; };
 const holeMsg = (d,teo,hk) => ["warn",hk==="no"?`el hueco calculado (${fd(d)} in) es más del doble del hueco teórico (${fd(teo)} in). No es un resultado creíble: revisar los strokes reales y los datos de Bomba.`:`el hueco calculado (${fd(d)} in) es más de 1.5 veces el hueco teórico (${fd(teo)} in). Revisar el conteo de strokes, la eficiencia de la bomba y si hubo pérdidas antes de guardarlo.`];
@@ -4620,11 +4653,11 @@ document.addEventListener("input",e=>{ const el=e.target; if(el.id==="pslider"){
   if(el.dataset&&el.dataset.cat!=null){ const v=num(el.value), id=el.id; if(isFinite(v)){ if(el.dataset.cat==="run"){ S.run.ppf=v; const hit=catCsg(S.run.od).find(o=>o.ppf===v); if(hit) S.run.id=hit.id; } else if(S.string[+el.dataset.cat]) S.string[+el.dataset.cat].ppf=v; } inputs(); outputs(); const t=$(id); if(t) t.focus(); return; }
   const k=el.dataset&&el.dataset.k; if(!k) return;
   if(el.dataset.t==="b"){ set(k,el.checked); }
-  else if(el.dataset.t==="s"){ set(k,el.value); const mc=/^(pump\d?)\.(cat|liner)$/.exec(k); if(mc&&S[mc[1]].cat){ if(mc[2]==="liner") S[mc[1]].liner=num(el.value); catApply(S[mc[1]]); } }
+  else if(el.dataset.t==="s"){ const mo=/^(pump\d?)\.cat$/.exec(k), antes=mo?S[mo[1]].cat:null; set(k,el.value); if(mo&&antes&&!S[mo[1]].cat){ const q=S[mo[1]]; q.pmax=null; q.hp=null; q.spmr=null; q.hhp=null; delete q.effm; } const mc=/^(pump\d?)\.(cat|liner)$/.exec(k); if(mc&&S[mc[1]].cat){ if(mc[2]==="liner") S[mc[1]].liner=num(el.value); catApply(S[mc[1]]); } }
   else if(el.dataset.opt&&el.value.trim()===""){ el.setAttribute("aria-invalid","false"); set(k,null); }
   else { const v=num(el.value); el.setAttribute("aria-invalid",String(!(isFinite(v)&&v>=0))); set(k,isFinite(v)?v:(el.dataset.opt?null:0)); }
   /* hoja de viaje: al anotar el primer valor real se guardan los datos con que se anotó */
-  { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B,w:ts.wet?1:0,T:Math.round(ts.total*1000)/1000}; } } }
+  { const mf=/^trip\.(fill|fillIn)\.\d+$/.exec(k); if(mf){ const fk=mf[1], ck=fk==="fill"?"cfg":"cfgIn", cnt=(S.trip[fk]||[]).filter(v=>v!=null).length; if(!cnt) S.trip[ck]=null; else if(cnt===1){ const ts=tripSheet(CS()); S.trip[ck]={L:ts.L,n:ts.n,B:ts.B,w:ts.wet?1:0,T:Math.round(ts.total*1000)/1000,Q:ts.firma}; } } }
   /* tamaño de hueco: al anotar los strokes reales se guarda dónde estaba la broca (o el casing) y cuánto hueco abierto había */
   if(k==="cal.stk") S.cal.cfg=z0(S.cal.stk)>0?caliper(CS()).sig:null; else if(k==="run.calStk") S.run.calCfg=z0(S.run.calStk)>0?caliperCsg(CS()).sig:null;
   /* MW único: el campo de Pozo y sarta y el de Boyancia escriben el mismo dato */
@@ -4904,7 +4937,7 @@ function wtBlock(){
 function wtApply(t,sec){
   wtUndo=JSON.parse(JSON.stringify(S)); S.wellType=t; S.section=sec; if(!t){ wtMsg=""; return; }
   const c=wtCfg(t,sec), ch=[];
-  S.holeTeo=c.hole; ch.push(`hueco ${fin(c.hole)}`);
+  S.holeTeo=c.hole; ch.push(`hueco ${fin(c.hole)}`); if(S.useEst){ S.useEst=false; ch.push(`se dejó de usar el hueco estimado de ${fd(z0(S.holeEst))}", que era de la otra sección`); }
   const bit=S.string.find(x=>x.type==="bit"||x.type==="tricone"); if(bit){ bit.od=c.hole; ch.push(`broca ${fin(c.hole)}`); }
   const i=S.casings.findIndex(x=>WT_SUPOD.some(o=>Math.abs(z0(x.od)-o)<0.01));
   if(c.sup){ const nm=`Casing de superficie ${fin(c.sup[0])}`; const k=S.wtSup&&z0(S.wtSup.shoe)>0?S.wtSup:null;
